@@ -13,7 +13,7 @@ export const day10: DayContent = {
   ],
   "feel": [
     {
-      "body": "<b>Energy comes back slower than pain leaves.</b> Most women are at work this week and tired by mid-afternoon. That's the typical shape, not a setback."
+      "body": "<b>Energy comes back slower than pain leaves.</b> Most women are at work this week and tired by mid-afternoon."
     },
     {
       "body": "<b>Discharge can continue for weeks.</b> Brownish and watery is the fibroid breaking down. The line is still smell, not duration."

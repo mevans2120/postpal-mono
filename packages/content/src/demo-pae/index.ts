@@ -31,7 +31,7 @@ export const demoPae = ProcedureContentSchema.parse({
       feel: [
         {
           body: "<b>Pelvic pressure and frequent urges are the embolization working.</b> The prostate is swelling before it shrinks — that's expected in the first days.",
-          note: 'Sam, RN — "Day 1 pressure scares more men than it should. It eases."'
+          note: 'Sam, RN — "Day 1 pressure usually eases from here."'
         },
         {
           body: '<b>A little blood in the urine is common early on.</b> Pink or tea-colored, coming and going, is part of healing.'

@@ -4,6 +4,7 @@ import { day03 } from './days/day-03';
 import { day05 } from './days/day-05';
 import { day10 } from './days/day-10';
 import { day20 } from './days/day-20';
+import { onboarding } from './onboarding';
 
 // Parsed at module load, not just under Jest: importing @postpal/content (which
 // apps/app and the test suite both do) throws if the content violates the
@@ -19,5 +20,6 @@ export const avcUfe = ProcedureContentSchema.parse({
     selfCareDefault: "Try what's on today's page, and check back in an hour.",
     emergencyLine: 'Sudden severe pain, heavy bleeding, or trouble breathing? <b>Call 911.</b>'
   },
-  days: { 1: day01, 3: day03, 5: day05, 10: day10, 20: day20 }
+  days: { 1: day01, 3: day03, 5: day05, 10: day10, 20: day20 },
+  onboarding
 });

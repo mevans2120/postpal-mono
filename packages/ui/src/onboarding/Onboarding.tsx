@@ -1,6 +1,7 @@
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import type { ProcedureContent } from '@postpal/content';
-import { ScrollView, Text, View } from 'react-native';
+import type { Onboarding as OnboardingCopy, ProcedureContent } from '@postpal/content';
+import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Button } from '../primitives/Button';
 import { ProgressDots } from '../primitives/ProgressDots';
@@ -39,11 +40,21 @@ function Hero({ copy }: { copy: string }) {
   );
 }
 
+/** The hero copy for a step (still templated and marked up). */
+function heroFor(ob: OnboardingCopy, step: number, flagged: boolean): string {
+  if (step === 0) return ob.welcome.hero;
+  if (step === 1) return flagged ? ob.details.wrongHero : ob.details.hero;
+  return ob.how.hero;
+}
+
+/** Copy markup is only <em>/<b> (CopyString), so stripping those gives plain text. */
+const plainText = (copy: string) => copy.replace(/<\/?(em|b)>/g, '');
+
 function FactRow({ k, last, children }: { k: string; last?: boolean; children: ReactNode }) {
   return (
     <View className={`flex-row items-baseline gap-2 py-[15px] ${last ? '' : 'border-b border-line'}`}>
       <Text className={`${typography.factK} w-[104px] shrink-0`}>{k}</Text>
-      <Text className="flex-1 font-serif text-[15px] text-ink">{children}</Text>
+      <Text className="flex-1 font-serif text-[15px] leading-[22px] text-ink">{children}</Text>
     </View>
   );
 }
@@ -63,11 +74,25 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
   const reduceMotion = useReducedMotion();
 
   const ob = content.onboarding;
-  if (!ob) throw new Error('Onboarding rendered for content without an onboarding block');
-
-  const { meta } = content;
   const { longDate, countdown } = procedureDateFacts(patient.procedureDate, today);
   const fill = (s: string) => fillTemplate(s, { firstName: patient.firstName, procedureDate: longDate });
+  const hero = ob ? fill(heroFor(ob, step, flagged)) : '';
+
+  // Tell screen readers the screen changed: announce the new hero on each step
+  // (or flagged-state) change, but not on first mount, where focus already
+  // lands on the content.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    AccessibilityInfo.announceForAccessibility(plainText(hero));
+    // Only step/flagged changes should announce; hero is derived from them.
+  }, [step, flagged]);
+
+  if (!ob) throw new Error('Onboarding rendered for content without an onboarding block');
+  const { meta } = content;
 
   let eyebrow: string;
   let body: ReactNode;
@@ -77,7 +102,7 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
     eyebrow = meta.clinic.toUpperCase();
     body = (
       <>
-        <Hero copy={fill(ob.welcome.hero)} />
+        <Hero copy={hero} />
         <Text className="font-sans text-[13.5px] leading-[22px] text-mut mt-4">
           {renderCopy(fill(ob.welcome.sub), sansCopy)}
         </Text>
@@ -88,7 +113,7 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
     eyebrow = ob.details.eyebrow;
     body = (
       <>
-        <Hero copy={fill(ob.details.wrongHero)} />
+        <Hero copy={hero} />
         <Text className={`${typography.body} text-ink mt-4`}>
           {renderCopy(fill(ob.details.wrongBody), serifCopy)}
         </Text>
@@ -99,8 +124,8 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
     eyebrow = ob.details.eyebrow;
     body = (
       <>
-        <Hero copy={fill(ob.details.hero)} />
-        <View className="bg-card border border-line rounded-[18px] px-4 mt-[22px]">
+        <Hero copy={hero} />
+        <View className="bg-card border border-line rounded-[18px] px-4 py-0.5 mt-[22px] shadow-[0_2px_8px_rgba(43,33,24,.05)]">
           <FactRow k="PROCEDURE">{meta.procedure}</FactRow>
           <FactRow k="DATE">
             {longDate}
@@ -127,10 +152,10 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
     eyebrow = ob.how.eyebrow;
     body = (
       <>
-        <Hero copy={fill(ob.how.hero)} />
+        <Hero copy={hero} />
         {ob.how.points.map((point, i) => (
-          <View key={i} className="flex-row gap-3.5 mt-5">
-            <Text className="font-serif-italic text-[23px] text-clay w-5">{i + 1}</Text>
+          <View key={i} accessible className="flex-row gap-3.5 mt-5">
+            <Text className="font-serif-italic text-[23px] leading-[25px] text-clay w-5">{i + 1}</Text>
             <Text className="flex-1 font-serif text-[15px] leading-[22px] text-ink">
               {renderCopy(fill(point), serifCopy)}
             </Text>
@@ -143,9 +168,10 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
 
   return (
     <View className="flex-1">
-      <ScrollView className="flex-1" contentContainerClassName="px-6 pt-[66px] pb-6">
-        {/* keyed by step (and flagged) so the settle entrance replays per screen */}
-        <Animated.View key={`${step}:${flagged}`} entering={settleEntering(true, reduceMotion)}>
+      {/* keyed by step (and flagged) so each screen starts scrolled to the top
+          and the settle entrance replays */}
+      <ScrollView key={`${step}:${flagged}`} className="flex-1" contentContainerClassName="px-6 pt-[66px] pb-6">
+        <Animated.View entering={settleEntering(true, reduceMotion)}>
           <Text className={typography.eyebrow}>{eyebrow}</Text>
           {body}
         </Animated.View>

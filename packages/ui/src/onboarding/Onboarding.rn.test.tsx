@@ -1,3 +1,4 @@
+import { AccessibilityInfo } from 'react-native';
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe } from '@postpal/content';
 import { renderWithStore } from '../test-utils';
@@ -5,8 +6,8 @@ import { Onboarding } from './Onboarding';
 
 const patient = { firstName: 'Maya', procedureDate: '2027-02-12' };
 const today = new Date(2027, 1, 8);
-const mount = () =>
-  renderWithStore(1, <Onboarding content={avcUfe} patient={patient} today={today} />, { onboarding: true });
+const mount = (p = patient) =>
+  renderWithStore(1, <Onboarding content={avcUfe} patient={p} today={today} />, { onboarding: true });
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Onboarding', () => {
@@ -33,6 +34,9 @@ describe('Onboarding', () => {
     expect(store.getState().detailsFlagged).toBe(true);
     expect(screen.getByText('Let your clinic know.')).toBeTruthy();
     expect(screen.queryByText('IN 4 DAYS')).toBeNull();
+    expect(screen.queryByRole('button', { name: "Yes, that's right" })).toBeNull();
+    expect(screen.queryByRole('button', { name: "No, something's wrong" })).toBeNull();
+    expect(screen.getByLabelText('Step 2 of 3')).toBeTruthy();
     press('Continue');
     expect(screen.getByText('HOW IT WORKS')).toBeTruthy();
   });
@@ -54,5 +58,28 @@ describe('Onboarding', () => {
       press(cta);
     }
     expect(screen.queryByText(/call/i)).toBeNull();
+  });
+
+  it('a past procedure date shows the date with no countdown', () => {
+    mount({ firstName: 'Maya', procedureDate: '2027-02-01' });
+    press('Continue');
+    expect(screen.getByText('February 1')).toBeTruthy();
+    expect(screen.queryByText(/·/)).toBeNull();
+    expect(screen.queryByText(/TODAY|TOMORROW|IN \d+ DAYS/)).toBeNull();
+  });
+
+  it('announces the new hero on step change, not on first mount', () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    // jest-expo already mocks this as a shared jest.fn, so spyOn returns it
+    // carrying earlier tests' calls; start from a clean slate.
+    announce.mockClear();
+    try {
+      mount();
+      expect(announce).not.toHaveBeenCalled();
+      press('Continue');
+      expect(announce).toHaveBeenCalledWith('Is this right?');
+    } finally {
+      announce.mockRestore();
+    }
   });
 });

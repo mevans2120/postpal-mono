@@ -1,9 +1,11 @@
 import { Daybook } from '@postpal/ui';
 import { avcUfe } from '@postpal/content';
 
-// Demo patient: procedure 4 days out, so onboarding reads "IN 4 DAYS".
-// toISOString() is UTC, so in a US evening this can be a day off; fine for a demo.
-const procedureDate = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10);
+// Demo patient: procedure 4 days out (local calendar), so onboarding reads "IN 4 DAYS".
+const inFourDays = new Date();
+inFourDays.setDate(inFourDays.getDate() + 4);
+const pad = (n: number) => String(n).padStart(2, '0');
+const procedureDate = `${inFourDays.getFullYear()}-${pad(inFourDays.getMonth() + 1)}-${pad(inFourDays.getDate())}`;
 
 export default function Index() {
   return (

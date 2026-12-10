@@ -1,6 +1,8 @@
+import { StrictMode } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe } from '@postpal/content';
+import { createDaybookStore, DaybookStoreContext } from '../store';
 import { renderWithStore } from '../test-utils';
 import { Onboarding } from './Onboarding';
 
@@ -77,6 +79,28 @@ describe('Onboarding', () => {
       mount();
       expect(announce).not.toHaveBeenCalled();
       press('Continue');
+      expect(announce).toHaveBeenCalledWith('Is this right?');
+    } finally {
+      announce.mockRestore();
+    }
+  });
+
+  it("does not announce on first mount under StrictMode's double-invoked effects", () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    announce.mockClear();
+    try {
+      // StrictMode wraps the root, as an app's would. (Nested below the
+      // provider, the test renderer didn't double-invoke the mount effect.)
+      render(
+        <StrictMode>
+          <DaybookStoreContext.Provider value={createDaybookStore(1, { onboarding: true })}>
+            <Onboarding content={avcUfe} patient={patient} today={today} />
+          </DaybookStoreContext.Provider>
+        </StrictMode>
+      );
+      expect(announce).not.toHaveBeenCalled();
+      press('Continue');
+      expect(announce).toHaveBeenCalledTimes(1);
       expect(announce).toHaveBeenCalledWith('Is this right?');
     } finally {
       announce.mockRestore();

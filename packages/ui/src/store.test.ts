@@ -114,6 +114,21 @@ describe('onboarding', () => {
     store.getState().finishOnboarding();
     expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1, face: null, onboardStep: 0 });
   });
+  it('detailsFlagged survives finishing onboarding and switching days', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    expect(store.getState().detailsFlagged).toBe(true);
+    store.getState().switchDay(5);
+    expect(store.getState().detailsFlagged).toBe(true);
+  });
+  it('startOnboarding clears a previous detailsFlagged', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    store.getState().startOnboarding();
+    expect(store.getState().detailsFlagged).toBe(false);
+  });
   it('startOnboarding re-enters from anywhere (dev Setup pill)', () => {
     const store = createDaybookStore(10);
     store.getState().selectFace(1);

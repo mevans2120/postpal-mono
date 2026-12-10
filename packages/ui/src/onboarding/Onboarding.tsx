@@ -80,16 +80,17 @@ export function Onboarding({ content, patient, today }: OnboardingProps) {
 
   // Tell screen readers the screen changed: announce the new hero on each step
   // (or flagged-state) change, but not on first mount, where focus already
-  // lands on the content.
-  const mounted = useRef(false);
+  // lands on the content. Comparing against the last-seen key (rather than a
+  // "mounted" boolean) keeps StrictMode's double-invoked mount effect quiet:
+  // the key hasn't changed, so it doesn't announce.
+  const screenKey = `${step}:${flagged}`;
+  const prevKey = useRef(screenKey);
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+    if (prevKey.current === screenKey) return;
+    prevKey.current = screenKey;
     AccessibilityInfo.announceForAccessibility(plainText(hero));
     // Only step/flagged changes should announce; hero is derived from them.
-  }, [step, flagged]);
+  }, [screenKey]);
 
   if (!ob) throw new Error('Onboarding rendered for content without an onboarding block');
   const { meta } = content;

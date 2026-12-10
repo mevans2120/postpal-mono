@@ -2,6 +2,10 @@
  * The five faces from the v7 concept, good → hard. Only the mouth differs.
  * Ported verbatim from prototypes/daybook.html lines 505–514. Pure module —
  * no React; FaceGlyph consumes FACE_MOUTHS to draw the SVG path.
+ *
+ * Deviation from the prototype: faceReceiptText now echoes FACE_LABELS (her
+ * own words) rather than the prototype's comparison text ("a little better",
+ * etc.).
  */
 export const FACE_MOUTHS = [
   'M10.5 20.5 Q17 26 23.5 20.5',

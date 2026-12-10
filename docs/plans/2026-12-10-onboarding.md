@@ -260,6 +260,21 @@ describe('onboarding', () => {
     store.getState().finishOnboarding();
     expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1, face: null, onboardStep: 0 });
   });
+  it('detailsFlagged survives finishing onboarding and switching days', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    expect(store.getState().detailsFlagged).toBe(true);
+    store.getState().switchDay(5);
+    expect(store.getState().detailsFlagged).toBe(true);
+  });
+  it('startOnboarding clears a previous detailsFlagged', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    store.getState().startOnboarding();
+    expect(store.getState().detailsFlagged).toBe(false);
+  });
   it('startOnboarding re-enters from anywhere (dev Setup pill)', () => {
     const store = createDaybookStore(10);
     store.getState().selectFace(1);
@@ -309,12 +324,12 @@ export function procedureDateFacts(isoDate: string, today: Date): ProcedureDateF
 - `export type Phase = 'onboard' | 'checkin' | 'noted' | 'page';`
 - `export const ONBOARD_STEPS = 3;`
 - Add the state fields `onboardStep: number; detailsFlagged: boolean;` and the actions `startOnboarding`, `nextOnboardStep`, `flagDetails`, `finishOnboarding` to `DaybookState`.
-- `fresh(day)` also resets `onboardStep: 0, detailsFlagged: false`.
+- `fresh(day)` also resets `onboardStep: 0`. `detailsFlagged` is **not** in `fresh()`: it starts `false` in the initial state, survives `finishOnboarding` and `switchDay` (that's when it matters), and only `startOnboarding` clears it.
 - `createDaybookStore(initialDay: number, opts: { onboarding?: boolean } = {})`, with `phase: opts.onboarding ? 'onboard' : 'checkin'` in the initial state.
 - Actions:
 
 ```ts
-startOnboarding: () => set({ ...fresh(1), phase: 'onboard' }),
+startOnboarding: () => set({ ...fresh(1), phase: 'onboard', detailsFlagged: false }),
 nextOnboardStep: () => set((s) => ({ onboardStep: Math.min(s.onboardStep + 1, ONBOARD_STEPS - 1) })),
 flagDetails: () => set({ detailsFlagged: true }),
 finishOnboarding: () => set({ ...fresh(1) }),          // logged survives, like switchDay

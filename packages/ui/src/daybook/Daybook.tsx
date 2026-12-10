@@ -1,5 +1,6 @@
-// Daybook composes the store, the status row, the swapped phase view, the
-// Next bar, the dev day switcher, and the sheet host. Native has no server
+// Daybook composes the store, the dev day switcher, and the body for the
+// current phase: either onboarding (which replaces the whole body), or the
+// status row, the swapped day view, the Next bar, and the sheet host. Native has no server
 // components / client boundary to declare here — RNW and the RN renderers
 // both just run this tree.
 import { useRef, useState } from 'react';
@@ -36,10 +37,12 @@ export interface DaybookProps {
 
 /**
  * The Daybook shell. Owns the store (created ONCE per mount), provides it via
- * context, and renders the 430px column: the stable status line, exactly one
- * phase view (check-in / noted / page), and the two always-present fixtures —
- * the Next bar and the dev day switcher. The sheet host mounts here too (Task
- * 7 — currently a no-op placeholder).
+ * context, and renders the 430px column with the dev day switcher on top.
+ *
+ * In the `onboard` phase the body is the <Onboarding> view alone: it replaces
+ * the status line, the scroll view, the Next bar, and the sheet host.
+ * Otherwise the body is the stable status line, exactly one day view
+ * (check-in / noted / page), the Next bar, and the sheet host.
  *
  * The status line lives here, ABOVE the swapped phase view, so it is stable
  * across phase changes. The prototype re-emits STATUS_HTML at the top of every
@@ -116,9 +119,10 @@ function DaybookBody({ content, statusLabel, patient, today }: DaybookBodyProps)
   // Onboarding replaces the whole body (status row, scroll view, Next bar).
   // No SheetHost: nothing opens a sheet during onboarding. The phase is only
   // reachable when canOnboard (startWithOnboarding is guarded in <Daybook>, and
-  // the Setup pill only renders when canOnboard), so `patient` is set here.
+  // the Setup pill only renders when canOnboard), so `patient` should be set;
+  // without one, render nothing rather than assert it.
   if (phase === 'onboard') {
-    return <Onboarding content={content} patient={patient!} today={today} />;
+    return patient ? <Onboarding content={content} patient={patient} today={today} /> : null;
   }
 
   return (

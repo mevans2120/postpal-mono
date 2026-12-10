@@ -48,7 +48,7 @@ export interface DaybookState {
 const fresh = (day: number) => ({
   day, phase: 'checkin' as Phase, face: null, note: null,
   heroExpanded: false, noteInputOpen: false, noteDraft: '', sheet: null, cycleAnswer: null,
-  onboardStep: 0, detailsFlagged: false
+  onboardStep: 0
 });
 
 export interface DaybookStoreOptions { onboarding?: boolean }
@@ -57,6 +57,9 @@ export function createDaybookStore(initialDay: number, opts: DaybookStoreOptions
   return createStore<DaybookState>((set, get) => ({
     ...fresh(initialDay),
     phase: opts.onboarding ? 'onboard' : 'checkin',
+    // Not in fresh(): the "something's wrong" flag must outlive finishOnboarding
+    // and switchDay. Only re-entering onboarding clears it.
+    detailsFlagged: false,
     logged: {},
     switchDay: (day) => set({ ...fresh(day) }),               // logged survives: session-scope
     selectFace: (i) => set({ face: i, phase: 'noted' }),
@@ -95,7 +98,7 @@ export function createDaybookStore(initialDay: number, opts: DaybookStoreOptions
     },
     logDose: () => set((s) => ({ logged: { ...s.logged, [s.day]: (s.logged[s.day] ?? 0) + 1 } })),
     answerCycle: (option) => set({ cycleAnswer: option }),
-    startOnboarding: () => set({ ...fresh(1), phase: 'onboard' }),
+    startOnboarding: () => set({ ...fresh(1), phase: 'onboard', detailsFlagged: false }),
     nextOnboardStep: () => set((s) => ({ onboardStep: Math.min(s.onboardStep + 1, ONBOARD_STEPS - 1) })),
     flagDetails: () => set({ detailsFlagged: true }),
     finishOnboarding: () => set({ ...fresh(1) })           // logged survives, like switchDay

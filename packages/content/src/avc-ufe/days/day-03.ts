@@ -11,11 +11,6 @@ export const day03: DayContent = {
     "Tired all day",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — a better day than yesterday.",
-    "same": "Noted — about the same.",
-    "worse": "Noted — a rough patch. Day 3 can be one."
-  },
   "feel": [
     {
       "body": "<b>The flu-like feeling has a name.</b> Post-embolization syndrome: low fever, aches, fatigue. It peaks around now and then lets go.",

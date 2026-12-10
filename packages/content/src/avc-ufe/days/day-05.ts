@@ -11,11 +11,6 @@ export const day05: DayContent = {
     "Discharge changed",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — a better day than yesterday.",
-    "same": "Noted — about the same.",
-    "worse": "Noted — a slower morning. Day 5 has them too."
-  },
   "feel": [
     {
       "body": "<b>Still reaching for the strong medication?</b> Many women are stepping down to ibuprofen now; needing it into week two is also within the band. Rising pain — not lingering pain — is the thing to call about.",

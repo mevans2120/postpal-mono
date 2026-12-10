@@ -11,11 +11,6 @@ export const day20: DayContent = {
     "Passed some tissue",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — and recorded for your cycle page.",
-    "same": "Noted — steady.",
-    "worse": "Noted — let's look at it together below."
-  },
   "feel": [
     {
       "body": "<b>Your first period may be loud.</b> Earlier, heavier, or crampier than your old normal is common for the first one or two cycles — it usually settles after that, and lighter is what we're watching for.",

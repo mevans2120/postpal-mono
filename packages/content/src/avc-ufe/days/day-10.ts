@@ -11,11 +11,6 @@ export const day10: DayContent = {
     "Cramping twinges",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — the curve is bending your way.",
-    "same": "Noted — steady is normal here.",
-    "worse": "Noted — a dip at day 10 happens."
-  },
   "feel": [
     {
       "body": "<b>Energy comes back slower than pain leaves.</b> Most women are at work this week and tired by mid-afternoon. That's the typical shape, not a setback.",

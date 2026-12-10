@@ -57,7 +57,6 @@ export const CycleSchema = z.object({
   footnote: z.string()
 });
 
-export const AckSchema = z.object({ better: z.string(), same: z.string(), worse: z.string() });
 export const FeelEntrySchema = z.object({ body: CopyString, note: z.string().optional() });
 export const AheadSchema = z.object({ k: z.string(), v: z.string(), details: z.boolean().optional() });
 export const MedsLineSchema = z.object({ k: z.string(), line: z.string(), sheet: SheetKindSchema });
@@ -81,7 +80,6 @@ export const DayContentSchema = z.object({
   heroFull: CopyString,
   heroShort: CopyString,
   chips: z.array(z.string()).min(1),
-  ack: AckSchema,
   feel: z.array(FeelEntrySchema).min(1),
   turn: z.string(),
   back: z.string().nullable(),

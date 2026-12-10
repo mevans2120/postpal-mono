@@ -11,11 +11,6 @@ export const day01: DayContent = {
     "Nausea",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — a steadier start than most.",
-    "same": "Noted — holding steady.",
-    "worse": "Noted — a hard morning. That's day 1."
-  },
   "feel": [
     {
       "body": "<b>Cramping in waves, like a strong period or early labor.</b> This is the embolization working. Your medicines are scheduled to stay ahead of it — the heating pad helps more than you'd think.",

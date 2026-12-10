@@ -28,11 +28,6 @@ export const demoPae = ProcedureContentSchema.parse({
         "Today is usually the tender day — <em>pelvic aching and a strong urge to pee mean it's working, and it settles from here.</em>",
       heroShort: 'Today is usually the tender day<em>…</em>',
       chips: ['Nothing new', 'Burning when you pee', 'Blood in the urine', 'Something else…'],
-      ack: {
-        better: 'Noted — a steadier start than most.',
-        same: 'Noted — holding steady.',
-        worse: 'Noted — a tender morning. That day 1 can be.'
-      },
       feel: [
         {
           body: "<b>Pelvic pressure and frequent urges are the embolization working.</b> The prostate is swelling before it shrinks — that's expected in the first days.",

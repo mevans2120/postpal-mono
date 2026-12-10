@@ -15,8 +15,6 @@ export const FACE_COUNT = FACE_MOUTHS.length;
 
 export const FACE_LABELS = ['a good day', 'a pretty good day', 'an okay day', 'a harder day', 'a hard day'];
 
-export const faceReceiptText = (i: number): string =>
-  i <= 1 ? 'a little better' : i === 2 ? 'about the same' : 'harder than yesterday';
-
-export const faceAckKey = (i: number): 'better' | 'same' | 'worse' =>
-  i <= 1 ? 'better' : i === 2 ? 'same' : 'worse';
+/** The receipt echoes her own words. It never compares today with yesterday or
+ *  interprets the answer — she didn't say either, so the app doesn't either. */
+export const faceReceiptText = (i: number): string => FACE_LABELS[i];

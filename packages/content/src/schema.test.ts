@@ -86,7 +86,6 @@ function validDay(): any {
     heroFull: 'Cramping in waves is expected today.',
     heroShort: 'Cramping is expected.',
     chips: ['Nothing new', 'Fever or chills', 'Something else…'],
-    ack: { better: 'Good.', same: 'Steady.', worse: 'Noted.' },
     feel: [{ body: 'Most women feel wiped out today.' }],
     turn: 'eating & energy',
     back: null,

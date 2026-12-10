@@ -108,9 +108,33 @@ export const DayContentSchema = z.object({
   }
 });
 
+/** Per-patient values filled into onboarding copy at render (@postpal/ui fillTemplate). */
+export const ONBOARDING_TOKENS = ['firstName', 'procedureDate'] as const;
+export type OnboardingToken = (typeof ONBOARDING_TOKENS)[number];
+
+/** A CopyString that may also carry {firstName} / {procedureDate} tokens — no others. */
+const TemplateCopy = CopyString.superRefine((s, ctx) => {
+  for (const [, name] of s.matchAll(/\{(\w+)\}/g)) {
+    if (!(ONBOARDING_TOKENS as readonly string[]).includes(name)) {
+      ctx.addIssue({ code: 'custom', message: `unknown template token {${name}}` });
+    }
+  }
+});
+
+export const OnboardingSchema = z.object({
+  welcome: z.object({ hero: TemplateCopy, sub: TemplateCopy, cta: z.string() }),
+  details: z.object({
+    eyebrow: z.string(), hero: TemplateCopy, cta: z.string(), wrongCta: z.string(),
+    wrongHero: TemplateCopy, wrongBody: TemplateCopy, wrongCta2: z.string()
+  }),
+  how: z.object({ eyebrow: z.string(), hero: TemplateCopy, points: z.array(TemplateCopy).min(1), cta: z.string() })
+});
+export type Onboarding = z.infer<typeof OnboardingSchema>;
+
 export const ProcedureContentSchema = z.object({
   meta: MetaSchema,
-  days: z.record(z.string(), DayContentSchema)
+  days: z.record(z.string(), DayContentSchema),
+  onboarding: OnboardingSchema.optional()
 });
 
 export type Meta = z.infer<typeof MetaSchema>;

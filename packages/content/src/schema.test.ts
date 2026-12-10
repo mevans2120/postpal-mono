@@ -1,7 +1,7 @@
 import {
   CopyString, MetaSchema,
   InterpreterSchema, MedRailSchema, CanCantSchema, CycleSchema, NextSchema,
-  DayContentSchema
+  DayContentSchema, OnboardingSchema, ONBOARDING_TOKENS
 } from './schema';
 
 describe('CopyString', () => {
@@ -136,5 +136,31 @@ describe('DayContentSchema cross-checks', () => {
     const day = validDay();
     day.back = null; day.notYet = null;
     expect(() => DayContentSchema.parse(day)).toThrow(/back.*notYet|notYet.*back/);
+  });
+});
+
+const validOnboarding = {
+  welcome: { hero: 'Hi {firstName}. Your clinic set up PostPal for your procedure on {procedureDate}.', sub: 'It has your clinic’s instructions.', cta: 'Continue' },
+  details: {
+    eyebrow: 'YOUR DETAILS', hero: 'Is this right?', cta: "Yes, that's right", wrongCta: "No, something's wrong",
+    wrongHero: 'Let your clinic know.', wrongBody: 'Tell them what needs changing.', wrongCta2: 'Continue'
+  },
+  how: { eyebrow: 'HOW IT WORKS', hero: 'Starting the day after your procedure:', points: ['A check-in.', 'A page.', 'Symptom look-up.'], cta: 'Go to my Daybook' }
+};
+
+describe('OnboardingSchema', () => {
+  it('accepts the three-step onboarding block', () => {
+    expect(OnboardingSchema.parse(validOnboarding)).toBeTruthy();
+  });
+  it('rejects an unknown template token', () => {
+    const bad = { ...validOnboarding, welcome: { ...validOnboarding.welcome, hero: 'Hi {lastName}' } };
+    expect(() => OnboardingSchema.parse(bad)).toThrow(/unknown template token \{lastName\}/);
+  });
+  it('requires at least one how-it-works point', () => {
+    const bad = { ...validOnboarding, how: { ...validOnboarding.how, points: [] } };
+    expect(() => OnboardingSchema.parse(bad)).toThrow();
+  });
+  it('exports the allowed tokens', () => {
+    expect(ONBOARDING_TOKENS).toEqual(['firstName', 'procedureDate']);
   });
 });

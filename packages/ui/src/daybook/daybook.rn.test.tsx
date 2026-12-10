@@ -62,3 +62,36 @@ describe('Daybook shell', () => {
     expect(screen.getByLabelText('Nothing new')).toBeTruthy();
   });
 });
+
+const patient = { firstName: 'Maya', procedureDate: '2027-02-12' };
+const today = new Date(2027, 1, 8);
+const props = { content: avcUfe, statusLabel: 'Maya · UFE Feb 12', patient, today };
+
+describe('Daybook onboarding', () => {
+  it('starts in onboarding when asked, with no status row and no Next bar', () => {
+    render(<Daybook {...props} startWithOnboarding />);
+    expect(screen.getByText('ADVANCED VASCULAR CENTERS')).toBeTruthy();
+    expect(screen.queryByText('Maya · UFE Feb 12')).toBeNull();
+    expect(screen.queryByLabelText('Feeling something? Check a symptom')).toBeNull();
+  });
+
+  it('finishing lands on the day-1 check-in with the Next bar back', () => {
+    render(<Daybook {...props} startWithOnboarding />);
+    for (const cta of ['Continue', "Yes, that's right", 'Go to my Daybook']) {
+      fireEvent.press(screen.getByRole('button', { name: cta }));
+    }
+    expect(screen.getByText('DAY 1 · MORNING CHECK-IN')).toBeTruthy();
+    expect(screen.getByLabelText('Feeling something? Check a symptom')).toBeTruthy();
+  });
+
+  it('the dev Setup pill re-enters onboarding', () => {
+    render(<Daybook {...props} initialDay={5} />);
+    fireEvent.press(screen.getByLabelText('Setup'));
+    expect(screen.getByText('ADVANCED VASCULAR CENTERS')).toBeTruthy();
+  });
+
+  it('no Setup pill without a patient', () => {
+    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    expect(screen.queryByLabelText('Setup')).toBeNull();
+  });
+});

@@ -21,7 +21,7 @@ describe('TodayPage', () => {
     expect(screen.getByLabelText('Change what you noted')).toBeTruthy();
 
     // all four chapter headings
-    expect(screen.getByText('How today might feel')).toBeTruthy();
+    expect(screen.getByText("What's typical today")).toBeTruthy();
     expect(screen.getByText('What you can do — and not yet')).toBeTruthy();
     expect(screen.getByText('Your medicines today')).toBeTruthy();
     expect(screen.getByText("What's ahead")).toBeTruthy();

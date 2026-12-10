@@ -2,7 +2,7 @@ import type { DayContent } from '../../schema';
 
 export const day03: DayContent = {
   "eyebrow": "DAY 3 · MORNING CHECK-IN",
-  "heroFull": "The fever and flu-like feeling usually break around now — <em>cramping fades with them. If yours hasn't yet, you're not behind.</em>",
+  "heroFull": "The fever and flu-like feeling usually break around now — <em>cramping fades with them.</em>",
   "heroShort": "The fever usually breaks around now<em>…</em>",
   "chips": [
     "Nothing new",
@@ -135,7 +135,7 @@ export const day03: DayContent = {
     "Tired all day": {
       "tag": "EXPECTED ON DAY 3",
       "head": "Fatigue peaks this week.",
-      "body": "If you came into this anemic, it runs longer — that's the iron, not a setback.",
+      "body": "If you came into this anemic, it runs longer — that's the iron.",
       "threshold": "Mention it at your day-14 telehealth; call sooner if you're <b>too dizzy to stand</b>."
     }
   }

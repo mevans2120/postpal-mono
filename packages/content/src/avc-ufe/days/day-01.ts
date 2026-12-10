@@ -2,8 +2,8 @@ import type { DayContent } from '../../schema';
 
 export const day01: DayContent = {
   "eyebrow": "DAY 1 · MORNING CHECK-IN",
-  "heroFull": "Today is usually the hardest day — <em>intense cramping means it's working, and it eases from here.</em>",
-  "heroShort": "Today is usually the hardest day<em>…</em>",
+  "heroFull": "Cramping is usually strongest on day 1. <em>It's the procedure working, and it usually eases from here.</em>",
+  "heroShort": "Cramping is usually strongest on day 1<em>…</em>",
   "chips": [
     "Nothing new",
     "Cramping is intense",
@@ -13,8 +13,8 @@ export const day01: DayContent = {
   ],
   "feel": [
     {
-      "body": "<b>Cramping in waves, like a strong period or early labor.</b> This is the embolization working. Your medicines are scheduled to stay ahead of it — the heating pad helps more than you'd think.",
-      "note": "Carrie, PA-C — \"Day 1 is the day the schedule matters most. Let it carry you.\""
+      "body": "<b>Cramping in waves, like a strong period or early labor.</b> This is the embolization working. Your medicines are scheduled to stay ahead of it. A heating pad can help.",
+      "note": "Carrie, PA-C — \"Day 1 is the day the schedule matters most.\""
     },
     {
       "body": "<b>Keep checking the puncture site.</b> A small bruise is normal. Firm pressure for 15 minutes if it oozes, then call us."

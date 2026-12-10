@@ -18,7 +18,7 @@ export const demoPae = ProcedureContentSchema.parse({
     procedure: 'Prostate artery embolization (PAE)',
     contactName: 'Sam, RN',
     selfCareDefault:
-      "If that's not you yet, it usually just needs a little more time. Try what's on today's page, and check back in an hour.",
+      "Try what's on today's page, and check back in an hour.",
     emergencyLine: 'Sudden severe pain, heavy bleeding, or trouble breathing? <b>Call 911.</b>'
   },
   days: {

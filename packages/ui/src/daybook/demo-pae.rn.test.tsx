@@ -34,7 +34,7 @@ describe('demo PAE receipt — a second procedure with zero UI changes', () => {
     fireEvent.press(screen.getByLabelText('a good day'));
     fireEvent.press(screen.getByLabelText('Nothing new'));
     // the same question-led chapters render for PAE content...
-    expect(screen.getByText('How today might feel')).toBeTruthy();
+    expect(screen.getByText("What's typical today")).toBeTruthy();
     expect(screen.getByText('What you can do — and not yet')).toBeTruthy();
     expect(screen.getByText("What's ahead")).toBeTruthy();
     // ...and the null-omission logic still holds: this day has meds: null

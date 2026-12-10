@@ -14,14 +14,14 @@ describe('HeroBlock', () => {
     renderWithStore(5, <HeroBlock day={day} />);
     const hero = screen.getByLabelText("Expand or collapse today's reading");
 
-    expect(hero).toHaveTextContent('lifting around now', { exact: false });
-    expect(hero).not.toHaveTextContent('though plenty of recoveries take until week two', { exact: false });
+    expect(hero).toHaveTextContent('step down their medicines around now', { exact: false });
+    expect(hero).not.toHaveTextContent('others need them into week two', { exact: false });
 
     fireEvent.press(hero);
-    expect(hero).toHaveTextContent('though plenty of recoveries take until week two', { exact: false });
+    expect(hero).toHaveTextContent('others need them into week two', { exact: false });
 
     fireEvent.press(hero);
-    expect(hero).toHaveTextContent('lifting around now', { exact: false });
-    expect(hero).not.toHaveTextContent('though plenty of recoveries take until week two', { exact: false });
+    expect(hero).toHaveTextContent('step down their medicines around now', { exact: false });
+    expect(hero).not.toHaveTextContent('others need them into week two', { exact: false });
   });
 });

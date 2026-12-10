@@ -2,8 +2,8 @@ import type { DayContent } from '../../schema';
 
 export const day10: DayContent = {
   "eyebrow": "DAY 10 · MORNING CHECK-IN",
-  "heroFull": "The medicine schedule is behind you — <em>lingering tiredness isn't. Both are normal at day ten.</em>",
-  "heroShort": "The medicine schedule is behind you<em>…</em>",
+  "heroFull": "The daily medicine schedule is done. <em>Tiredness often lasts longer, and that's common at day 10.</em>",
+  "heroShort": "The daily medicine schedule is done<em>…</em>",
   "chips": [
     "Nothing new",
     "Still exhausted",
@@ -13,8 +13,7 @@ export const day10: DayContent = {
   ],
   "feel": [
     {
-      "body": "<b>Energy comes back slower than pain leaves.</b> Most women are at work this week and tired by mid-afternoon. That's the typical shape, not a setback.",
-      "note": "Carrie, PA-C — \"Day 10 tired with day 2 memories — that's the week 2 special.\""
+      "body": "<b>Energy comes back slower than pain leaves.</b> Most women are at work this week and tired by mid-afternoon. That's the typical shape, not a setback."
     },
     {
       "body": "<b>Discharge can continue for weeks.</b> Brownish and watery is the fibroid breaking down. The line is still smell, not duration."

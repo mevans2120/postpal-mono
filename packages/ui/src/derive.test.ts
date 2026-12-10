@@ -1,4 +1,4 @@
-import { deriveDayView } from './derive';
+import { deriveDayView, fillTemplate, procedureDateFacts } from './derive';
 import { avcUfe, getDay } from '@postpal/content';
 
 describe('deriveDayView', () => {
@@ -41,5 +41,26 @@ describe('deriveDayView', () => {
   it('days without scheduled doses pass through (day 10 PRN-only, day 20 no meds)', () => {
     expect(deriveDayView(getDay(avcUfe, 10), 0).medsLine).toBe(getDay(avcUfe, 10).meds!.line);
     expect(deriveDayView(getDay(avcUfe, 20), 0).medrail).toBeUndefined();
+  });
+});
+
+describe('fillTemplate', () => {
+  it('fills known tokens and leaves markup alone', () => {
+    expect(fillTemplate('Hi {firstName} — <b>{procedureDate}</b>', { firstName: 'Maya', procedureDate: 'February 12' }))
+      .toBe('Hi Maya — <b>February 12</b>');
+  });
+});
+
+describe('procedureDateFacts', () => {
+  const today = new Date(2027, 1, 8); // Feb 8 2027, local
+  it('formats the long date and countdown', () => {
+    expect(procedureDateFacts('2027-02-12', today)).toEqual({ longDate: 'February 12', countdown: 'IN 4 DAYS' });
+  });
+  it.each([
+    ['2027-02-09', 'TOMORROW'],
+    ['2027-02-08', 'TODAY'],
+    ['2027-02-01', null]
+  ])('countdown for %s is %s', (iso, countdown) => {
+    expect(procedureDateFacts(iso, today).countdown).toBe(countdown);
   });
 });

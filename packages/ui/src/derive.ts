@@ -1,4 +1,4 @@
-import type { DayContent, MedRail, Next } from '@postpal/content';
+import type { DayContent, MedRail, Next, OnboardingToken } from '@postpal/content';
 
 export interface DayView {
   medrail: MedRail | undefined;
@@ -61,4 +61,27 @@ export function deriveDayView(day: DayContent, logged: number): DayView {
     medsLine = applyOneDose(medrail, next, medsLine);
   }
   return { medrail, next, medsLine };
+}
+
+export function fillTemplate(copy: string, vars: Record<OnboardingToken, string>): string {
+  return copy.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? vars[name as OnboardingToken] : m));
+}
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+export interface ProcedureDateFacts {
+  longDate: string;              // "February 12"
+  countdown: string | null;      // "IN 4 DAYS" | "TOMORROW" | "TODAY" | null once past
+}
+
+/** isoDate is a calendar date (YYYY-MM-DD), parsed as LOCAL midnight — never
+ *  new Date(iso), which parses as UTC and shifts the day west of Greenwich.
+ *  Math.round absorbs DST hour shifts between the two midnights. */
+export function procedureDateFacts(isoDate: string, today: Date): ProcedureDateFacts {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const proc = new Date(y, m - 1, d);
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((proc.getTime() - start.getTime()) / 86_400_000);
+  const countdown = days > 1 ? `IN ${days} DAYS` : days === 1 ? 'TOMORROW' : days === 0 ? 'TODAY' : null;
+  return { longDate: `${MONTHS[m - 1]} ${d}`, countdown };
 }

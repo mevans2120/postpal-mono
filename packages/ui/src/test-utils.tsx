@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { act, render } from '@testing-library/react-native';
 import { createDaybookStore, DaybookStoreContext } from './store';
-import type { DaybookState, DaybookStore } from './store';
+import type { DaybookState, DaybookStore, DaybookStoreOptions } from './store';
 
 /**
  * Renders `ui` inside a fresh DaybookStoreContext for `day` and returns the
@@ -17,8 +17,12 @@ import type { DaybookState, DaybookStore } from './store';
  * phase, note, sheet…) pass through unchanged, so
  * `expect(store.getState()).toMatchObject(...)` still reads plain values.
  */
-export function renderWithStore(day: number, ui: ReactElement): DaybookStore {
-  const store = createDaybookStore(day);
+export function renderWithStore(
+  day: number,
+  ui: ReactElement,
+  opts?: DaybookStoreOptions
+): DaybookStore {
+  const store = createDaybookStore(day, opts);
   render(<DaybookStoreContext.Provider value={store}>{ui}</DaybookStoreContext.Provider>);
 
   const getState = store.getState.bind(store);

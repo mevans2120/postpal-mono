@@ -34,4 +34,9 @@ describe('AVC/UFE content instance', () => {
     expect(getDay(avcUfe, 3).notYet).toContain('lifting >10 lb');
     expect(getDay(avcUfe, 10).cancant!.notYet[0][0]).toContain('&');  // "Baths, pools & hot tubs"
   });
+  it('ships an onboarding block for the pilot clinic', () => {
+    expect(avcUfe.onboarding?.details.eyebrow).toBe('YOUR DETAILS');
+    expect(avcUfe.onboarding?.welcome.hero).toContain('{firstName}');
+    expect(avcUfe.onboarding?.how.points).toHaveLength(3);
+  });
 });

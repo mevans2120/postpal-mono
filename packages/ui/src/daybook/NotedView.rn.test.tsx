@@ -1,7 +1,6 @@
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe, getDay, NOTHING_NEW, SOMETHING_ELSE } from '@postpal/content';
 import { renderWithStore } from '../test-utils';
-import { faceAckKey } from '../primitives/faces';
 import { NotedView } from './NotedView';
 
 // NotedView needs face !== null (the noted phase is only reached after
@@ -92,11 +91,12 @@ describe('NotedView', () => {
     expect(store.getState().phase).toBe('checkin');
   });
 
-  it("shows the day's ack line for the selected face", () => {
-    const day = getDay(avcUfe, 5);
-    const store = renderWithStore(5, <NotedView day={day} />);
-    store.getState().selectFace(2);
+  it('echoes the chosen face in her own words, with no interpretation line', () => {
+    const store = renderWithStore(5, <NotedView day={getDay(avcUfe, 5)} />);
+    store.getState().selectFace(0);
 
-    expect(screen.getByText(day.ack[faceAckKey(2)])).toBeTruthy();
+    expect(screen.getByText('a good day')).toBeTruthy();
+    expect(screen.queryByText(/^Noted —/)).toBeNull();
+    expect(screen.queryByText(/than yesterday/)).toBeNull();
   });
 });

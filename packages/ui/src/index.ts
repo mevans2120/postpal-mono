@@ -4,6 +4,9 @@
 export { Daybook } from './daybook/Daybook';
 export type { DaybookProps } from './daybook/Daybook';
 
+export { Onboarding } from './onboarding/Onboarding';
+export type { OnboardingProps, Patient } from './onboarding/Onboarding';
+
 export {
   createDaybookStore,
   DaybookStoreContext,

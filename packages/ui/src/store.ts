@@ -4,7 +4,9 @@ import { createContext, useContext } from 'react';
 import type { SheetKind } from '@postpal/content';
 import { NOTHING_NEW, SOMETHING_ELSE } from '@postpal/content';
 
-export type Phase = 'checkin' | 'noted' | 'page';
+export type Phase = 'onboard' | 'checkin' | 'noted' | 'page';
+/** Onboarding screens: welcome → details check → how it works. */
+export const ONBOARD_STEPS = 3;
 export type OpenSheetKind = SheetKind | 'interpreter' | 'feel';
 export interface SheetPayload { key?: string; origin?: 'chips' | 'feel'; escalated?: boolean }
 export interface OpenSheet { kind: OpenSheetKind; payload: SheetPayload | null }
@@ -20,6 +22,8 @@ export interface DaybookState {
   sheet: OpenSheet | null;
   logged: Record<number, number>;
   cycleAnswer: string | null;
+  onboardStep: number;
+  detailsFlagged: boolean;
   switchDay: (day: number) => void;
   selectFace: (i: number) => void;
   toggleHero: () => void;
@@ -35,16 +39,27 @@ export interface DaybookState {
   escalateInterpreter: () => void;
   logDose: () => void;
   answerCycle: (option: string) => void;
+  startOnboarding: () => void;
+  nextOnboardStep: () => void;
+  flagDetails: () => void;
+  finishOnboarding: () => void;
 }
 
 const fresh = (day: number) => ({
   day, phase: 'checkin' as Phase, face: null, note: null,
-  heroExpanded: false, noteInputOpen: false, noteDraft: '', sheet: null, cycleAnswer: null
+  heroExpanded: false, noteInputOpen: false, noteDraft: '', sheet: null, cycleAnswer: null,
+  onboardStep: 0
 });
 
-export function createDaybookStore(initialDay: number) {
+export interface DaybookStoreOptions { onboarding?: boolean }
+
+export function createDaybookStore(initialDay: number, opts: DaybookStoreOptions = {}) {
   return createStore<DaybookState>((set, get) => ({
     ...fresh(initialDay),
+    phase: opts.onboarding ? 'onboard' : 'checkin',
+    // Not in fresh(): the "something's wrong" flag must outlive finishOnboarding
+    // and switchDay. Only re-entering onboarding clears it.
+    detailsFlagged: false,
     logged: {},
     switchDay: (day) => set({ ...fresh(day) }),               // logged survives: session-scope
     selectFace: (i) => set({ face: i, phase: 'noted' }),
@@ -82,7 +97,11 @@ export function createDaybookStore(initialDay: number) {
       set({ sheet: { kind: 'interpreter', payload: { ...sheet.payload, escalated: true } } });
     },
     logDose: () => set((s) => ({ logged: { ...s.logged, [s.day]: (s.logged[s.day] ?? 0) + 1 } })),
-    answerCycle: (option) => set({ cycleAnswer: option })
+    answerCycle: (option) => set({ cycleAnswer: option }),
+    startOnboarding: () => set({ ...fresh(1), phase: 'onboard', detailsFlagged: false }),
+    nextOnboardStep: () => set((s) => ({ onboardStep: Math.min(s.onboardStep + 1, ONBOARD_STEPS - 1) })),
+    flagDetails: () => set({ detailsFlagged: true }),
+    finishOnboarding: () => set({ ...fresh(1) })           // logged survives, like switchDay
   }));
 }
 

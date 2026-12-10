@@ -4,7 +4,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { HeroBlock } from './HeroBlock';
 import { Receipt } from '../primitives/Receipt';
 import { FaceGlyph } from '../primitives/FaceGlyph';
-import { faceAckKey, faceReceiptText } from '../primitives/faces';
+import { faceReceiptText } from '../primitives/faces';
 import { useSettle, settleEntering } from '../primitives/useSettle';
 import { useDaybook } from '../store';
 import { colors } from '../../tokens';
@@ -15,7 +15,7 @@ export interface NotedViewProps {
 
 /**
  * The noted phase (prototype render lines 920–983): the truncated hero, the
- * face receipt (tap to change how today feels), the ack line, and the one
+ * face receipt (tap to change how today feels), and the one
  * follow-up ask — the day's chips, or the inline note input when it's open.
  * Assumes state.face is set (this phase is only reached after selectFace).
  */
@@ -47,10 +47,6 @@ export function NotedView({ day }: NotedViewProps) {
       >
         Today feels: <Text className="font-serif-italic text-pine">{faceReceiptText(face)}</Text>
       </Receipt>
-
-      <Animated.View entering={settleEntering(settle, reduceMotion, 100)}>
-        <Text className="font-serif-italic text-[13.5px] text-pine mt-2.5">{day.ack[faceAckKey(face)]}</Text>
-      </Animated.View>
 
       <Animated.View entering={settleEntering(settle, reduceMotion, 200)}>
         <View className="mt-[22px]">

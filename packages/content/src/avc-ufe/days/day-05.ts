@@ -2,8 +2,8 @@ import type { DayContent } from '../../schema';
 
 export const day05: DayContent = {
   "eyebrow": "DAY 5 · MORNING CHECK-IN",
-  "heroFull": "The fog usually starts lifting around now — <em>though plenty of recoveries take until week two. Both are normal.</em>",
-  "heroShort": "The fog usually starts lifting around now<em>…</em>",
+  "heroFull": "Many people step down their medicines around now — <em>others need them into week two. Both are common.</em>",
+  "heroShort": "Many people step down their medicines around now<em>…</em>",
   "chips": [
     "Nothing new",
     "Warm / feverish",
@@ -11,15 +11,9 @@ export const day05: DayContent = {
     "Discharge changed",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — a better day than yesterday.",
-    "same": "Noted — about the same.",
-    "worse": "Noted — a slower morning. Day 5 has them too."
-  },
   "feel": [
     {
-      "body": "<b>Still reaching for the strong medication?</b> Many women are stepping down to ibuprofen now; needing it into week two is also within the band. Rising pain — not lingering pain — is the thing to call about.",
-      "note": "Carrie, PA-C — \"Day 5 tired is honest tired.\""
+      "body": "<b>Pain medicine needs vary.</b> Many women are stepping down to ibuprofen now; needing it into week two is also within the band. Rising pain — not lingering pain — is the thing to call about."
     },
     {
       "body": "<b>Discharge may be starting.</b> Watery, brownish, sometimes for weeks — it's the fibroid breaking down, not a wound. Foul smell is the line: that's a call."

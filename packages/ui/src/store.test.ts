@@ -89,3 +89,50 @@ describe('daybook store', () => {
     expect(store.getState().phase).toBe('noted');
   });
 });
+
+describe('onboarding', () => {
+  it('starts in onboard step 0 when asked', () => {
+    expect(createDaybookStore(1, { onboarding: true }).getState())
+      .toMatchObject({ phase: 'onboard', onboardStep: 0, detailsFlagged: false, day: 1 });
+  });
+  it('defaults to the check-in (existing behavior unchanged)', () => {
+    expect(createDaybookStore(5).getState()).toMatchObject({ phase: 'checkin', onboardStep: 0 });
+  });
+  it('nextOnboardStep advances and clamps at the last step', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    for (let i = 0; i < 10; i++) store.getState().nextOnboardStep();
+    expect(store.getState().onboardStep).toBe(2);
+  });
+  it('flagDetails records the flag without advancing', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().nextOnboardStep();
+    store.getState().flagDetails();
+    expect(store.getState()).toMatchObject({ onboardStep: 1, detailsFlagged: true });
+  });
+  it('finishOnboarding lands on a fresh day-1 check-in', () => {
+    const store = createDaybookStore(5, { onboarding: true });
+    store.getState().finishOnboarding();
+    expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1, face: null, onboardStep: 0 });
+  });
+  it('detailsFlagged survives finishing onboarding and switching days', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    expect(store.getState().detailsFlagged).toBe(true);
+    store.getState().switchDay(5);
+    expect(store.getState().detailsFlagged).toBe(true);
+  });
+  it('startOnboarding clears a previous detailsFlagged', () => {
+    const store = createDaybookStore(1, { onboarding: true });
+    store.getState().flagDetails();
+    store.getState().finishOnboarding();
+    store.getState().startOnboarding();
+    expect(store.getState().detailsFlagged).toBe(false);
+  });
+  it('startOnboarding re-enters from anywhere (dev Setup pill)', () => {
+    const store = createDaybookStore(10);
+    store.getState().selectFace(1);
+    store.getState().startOnboarding();
+    expect(store.getState()).toMatchObject({ phase: 'onboard', onboardStep: 0, detailsFlagged: false, sheet: null });
+  });
+});

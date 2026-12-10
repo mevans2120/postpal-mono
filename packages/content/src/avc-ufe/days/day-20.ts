@@ -2,7 +2,7 @@ import type { DayContent } from '../../schema';
 
 export const day20: DayContent = {
   "eyebrow": "DAY 20 · CHECK-IN",
-  "heroFull": "Every restriction has lifted — <em>your body is still finishing the quiet work. Your first period will tell you more than any day count.</em>",
+  "heroFull": "Every restriction has lifted. <em>Your first period will tell you more than any day count.</em>",
   "heroShort": "Every restriction has lifted<em>…</em>",
   "chips": [
     "Nothing new",
@@ -11,18 +11,13 @@ export const day20: DayContent = {
     "Passed some tissue",
     "Something else…"
   ],
-  "ack": {
-    "better": "Noted — and recorded for your cycle page.",
-    "same": "Noted — steady.",
-    "worse": "Noted — let's look at it together below."
-  },
   "feel": [
     {
       "body": "<b>Your first period may be loud.</b> Earlier, heavier, or crampier than your old normal is common for the first one or two cycles — it usually settles after that, and lighter is what we're watching for.",
-      "note": "Carrie, PA-C — \"The first period scares more women than day one does. It's expected. The second one is the tell.\""
+      "note": "Carrie, PA-C — \"The second period is the better signal.\""
     },
     {
-      "body": "<b>Around weeks 4–12, a small number of women pass fibroid tissue.</b> It looks alarming and usually isn't — but it's always worth a call the same day, just to check it's complete."
+      "body": "<b>Around weeks 4–12, a small number of women pass fibroid tissue.</b> It's usually not a problem, but call the same day to check it's complete."
     }
   ],
   "turn": "your cycle page",
@@ -57,7 +52,7 @@ export const day20: DayContent = {
   "interpreters": {
     "First period — heavier": {
       "tag": "EXPECTED · CYCLES 1–2",
-      "head": "A heavier first period doesn't mean it failed.",
+      "head": "A heavier first period is common after UFE.",
       "body": "The uterus is still inflamed and healing. Most women see the turn by the second or third cycle — that's the number that matters.",
       "threshold": "Call if you're soaking <b>a pad an hour</b>, or pain returns at full strength."
     },

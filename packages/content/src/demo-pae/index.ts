@@ -18,7 +18,7 @@ export const demoPae = ProcedureContentSchema.parse({
     procedure: 'Prostate artery embolization (PAE)',
     contactName: 'Sam, RN',
     selfCareDefault:
-      "If that's not you yet, it usually just needs a little more time. Try what's on today's page, and check back in an hour.",
+      "Try what's on today's page, and check back in an hour.",
     emergencyLine: 'Sudden severe pain, heavy bleeding, or trouble breathing? <b>Call 911.</b>'
   },
   days: {
@@ -28,15 +28,10 @@ export const demoPae = ProcedureContentSchema.parse({
         "Today is usually the tender day — <em>pelvic aching and a strong urge to pee mean it's working, and it settles from here.</em>",
       heroShort: 'Today is usually the tender day<em>…</em>',
       chips: ['Nothing new', 'Burning when you pee', 'Blood in the urine', 'Something else…'],
-      ack: {
-        better: 'Noted — a steadier start than most.',
-        same: 'Noted — holding steady.',
-        worse: 'Noted — a tender morning. That day 1 can be.'
-      },
       feel: [
         {
           body: "<b>Pelvic pressure and frequent urges are the embolization working.</b> The prostate is swelling before it shrinks — that's expected in the first days.",
-          note: 'Sam, RN — "Day 1 pressure scares more men than it should. It eases."'
+          note: 'Sam, RN — "Day 1 pressure usually eases from here."'
         },
         {
           body: '<b>A little blood in the urine is common early on.</b> Pink or tea-colored, coming and going, is part of healing.'

@@ -16,7 +16,7 @@ One flow, repeated across five post-procedure days (1, 3, 5, 10, 20), so you can
 
 1. Morning check-in: a five-face scale answering "how are you today?" in one tap. Nothing else competes for attention.
 2. Noted: the check-in becomes a receipt, then offers the day's symptom chips ("cramping is intense," "still feverish," "first period, heavier").
-3. Today's page: four question-led chapters. How today might feel, what you can do and not yet, your medicines today, and what's ahead.
+3. Today's page: four question-led chapters. What's typical today, what you can do and not yet, your medicines today, and what's ahead.
 
 Tapping a worrying symptom opens the interpreter: a sheet that names the fear, says whether it's expected on this day, gives the clinic's own threshold ("call if it reaches 101 degrees"), and ends by offering to call a named human, Carrie, PA-C. The bottom nav carries one shifting "Next" slot that means different things as recovery moves on: the next dose on day 1, a lifting-restriction clearing on day 10, the first cycle check-in on day 20.
 

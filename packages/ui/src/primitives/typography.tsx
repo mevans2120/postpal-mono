@@ -30,7 +30,7 @@ export const typography = {
   facelab: 'font-sans-bold text-[11px] tracking-[1.76px] text-mut',
   /** Reading-chapter body copy (day.feel[].body via renderCopy). */
   body: 'font-serif text-[15px] leading-[24px]',
-  /** "How today might feel" / "What you can do" / etc. chapter headings. */
+  /** "What's typical today" / "What you can do" / etc. chapter headings. */
   chapterHeading: 'font-serif-italic text-[18.5px] text-ink',
   /** The left-column fact label, e.g. BACK / NOT YET / an ahead item's k. */
   factK: 'font-sans-bold text-[10.5px] tracking-[1.26px] text-mut',

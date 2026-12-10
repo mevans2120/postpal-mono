@@ -71,7 +71,7 @@ export function TodayPage({ day }: TodayPageProps) {
       {/* chapter 1: the reading */}
       <Animated.View entering={settleEntering(settle, reduceMotion, 120)}>
         <View className="mt-6 border-t border-line pt-3.5">
-          <Text className={typography.chapterHeading}>How today might feel</Text>
+          <Text className={typography.chapterHeading}>What's typical today</Text>
           {day.feel.map((entry, i) => (
             <View key={i} className="mt-4">
               <Text className={typography.body}>{renderCopy(entry.body, { b: 'font-serif-semibold' })}</Text>

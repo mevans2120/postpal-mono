@@ -60,7 +60,7 @@ describe('sheet system', () => {
     expect(screen.getByText('THE ONE THING TO WATCH FOR')).toBeTruthy();
     // the self-care line — "Warm / feverish" has no interp.care override, so
     // this is meta.selfCareDefault.
-    expect(screen.getByText(/usually just needs a little more time/)).toBeTruthy();
+    expect(screen.getByText(/check back in an hour/)).toBeTruthy();
     // the 911 line
     expect(screen.getByText(/Call 911/)).toBeTruthy();
 

@@ -118,7 +118,7 @@ export const day01: DayContent = {
     "Cramping is intense": {
       "tag": "EXPECTED ON DAY 1",
       "head": "Strong, wave-like cramping is the procedure working.",
-      "body": "Most women describe day 1 as the hardest — cramping like a very strong period, sometimes worse. It fades over the next two to three days.",
+      "body": "Day 1 cramping is often like a very strong period, sometimes stronger. It fades over the next two to three days.",
       "threshold": "Your clinic's line: call if pain is <b>not controlled by your scheduled medicines</b> — that's what the PRN dose is for, and what Carrie wants to hear about."
     },
     "Fever or chills": {

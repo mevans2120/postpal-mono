@@ -13,7 +13,7 @@ export const day03: DayContent = {
   ],
   "feel": [
     {
-      "body": "<b>The flu-like feeling has a name.</b> Post-embolization syndrome: low fever, aches, fatigue. It peaks around now and then lets go.",
+      "body": "<b>Flu-like symptoms around now have a name.</b> Post-embolization syndrome: low fever, aches, fatigue. It peaks around now and then lets go.",
       "note": "Carrie, PA-C — \"Day 3 is when most of my calls come. Almost all of them are this.\""
     },
     {

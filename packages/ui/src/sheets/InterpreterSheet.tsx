@@ -53,7 +53,7 @@ export function InterpreterSheet({ interp, escalated, meta }: InterpreterSheetPr
     return (
       <View>
         <Text className="font-serif text-[18.5px] leading-[24px] text-ink mb-1">
-          Here's the line to watch — and what helps right now.
+          Here's the line to watch, and what can help.
         </Text>
         <View className="flex-row gap-2.5 items-start bg-clay-soft border border-clay-soft-line rounded-xl py-3 px-3.5 mt-3.5">
           <AlertIcon />

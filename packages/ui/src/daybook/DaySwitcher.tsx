@@ -1,7 +1,9 @@
+import { useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ProcedureContent } from '@postpal/content';
 import { listDays } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useDaybook } from '../store';
 
 export interface DaySwitcherProps {
@@ -11,44 +13,73 @@ export interface DaySwitcherProps {
 }
 
 /**
- * The dev-only day switcher (prototype lines 200–215, 1074–1080). Deliberately
- * NOT product-styled — the hardcoded grays are intentional so it never reads as
- * part of the product. Absolute overlay pill row from listDays(content); each
- * pill switches the store to a fresh check-in for that day.
+ * The dev-only prototype switcher, hidden so demos look like the real app.
+ * An invisible 44×44 target in the top-right corner opens it on a long-press
+ * (a plain tap does nothing); long-pressing again, tapping outside, or picking
+ * a pill closes it. Not available during onboarding.
  *
- * Note: as a child of the shell's SafeAreaView, `top-[42px]` is measured from
- * below the top safe-area inset, so on notched devices it sits at inset + 42px
- * rather than the DOM's raw viewport 42px. That is intentional — it keeps the
- * dev pills clear of the notch/Dynamic Island instead of tucking under it.
+ * The pills are deliberately NOT product-styled: the hardcoded grays mean
+ * they never read as part of the product.
+ *
+ * Positioning uses the safe-area inset as an inline `top`: absolutely
+ * positioned children ignore the parent SafeAreaView's padding, so a class
+ * offset alone lands under the device status bar. The inset varies per device,
+ * so it can't be a static class.
  */
 export function DaySwitcher({ content, canOnboard }: DaySwitcherProps) {
   const currentDay = useDaybook((s) => s.day);
   const phase = useDaybook((s) => s.phase);
   const switchDay = useDaybook((s) => s.switchDay);
   const startOnboarding = useDaybook((s) => s.startOnboarding);
-  const onboarding = phase === 'onboard';
+  // Context, not useSafeAreaInsets(): that hook throws without a provider (e.g.
+  // tests); with none, 0 is the right inset.
+  const top = useContext(SafeAreaInsetsContext)?.top ?? 0;
+  const [open, setOpen] = useState(false);
+
+  if (phase === 'onboard') return null;
+
+  const pick = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
 
   return (
-    <View
-      accessibilityLabel="Prototype day switcher (dev control)"
-      className="absolute top-[42px] right-2.5 z-[100] flex-row gap-1"
-    >
-      {canOnboard && (
-        <DevPill label="Setup" active={onboarding} onPress={startOnboarding}>
-          Setup
-        </DevPill>
+    <>
+      {open && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close prototype controls"
+          onPress={() => setOpen(false)}
+          className="absolute inset-0 z-[99]"
+        />
       )}
-      {listDays(content).map((n) => (
-        <DevPill
-          key={n}
-          label={`Day ${n}`}
-          active={!onboarding && n === currentDay}
-          onPress={() => switchDay(n)}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Prototype controls"
+        accessibilityHint="Long-press to show the prototype day switcher"
+        onLongPress={() => setOpen((o) => !o)}
+        delayLongPress={600}
+        className="absolute right-0 z-[100] h-11 w-11"
+        style={{ top }}
+      />
+      {open && (
+        <View
+          className="absolute right-2.5 z-[101] flex-row gap-1 rounded-[12px] bg-[#f6f6f6] border border-[#ddd] p-1.5"
+          style={{ top: top + 44 }}
         >
-          {n}
-        </DevPill>
-      ))}
-    </View>
+          {canOnboard && (
+            <DevPill label="Setup" active={false} onPress={pick(startOnboarding)}>
+              Setup
+            </DevPill>
+          )}
+          {listDays(content).map((n) => (
+            <DevPill key={n} label={`Day ${n}`} active={n === currentDay} onPress={pick(() => switchDay(n))}>
+              {n}
+            </DevPill>
+          ))}
+        </View>
+      )}
+    </>
   );
 }
 
@@ -66,11 +97,11 @@ function DevPill({ label, active, onPress, children }: DevPillProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className={`rounded-[10px] border py-[2px] px-[7px] ${
+      className={`rounded-[10px] border py-[4px] px-[9px] ${
         active ? 'bg-[#888] border-[#888]' : 'bg-[#eee] border-[#ccc]'
       }`}
     >
-      <Text className={`font-sans-semibold text-[10px] ${active ? 'text-white' : 'text-[#888]'}`}>
+      <Text className={`font-sans-semibold text-[12px] ${active ? 'text-white' : 'text-[#888]'}`}>
         {children}
       </Text>
     </Pressable>

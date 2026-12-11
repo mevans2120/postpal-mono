@@ -3,6 +3,9 @@ import { avcUfe, getDay } from '@postpal/content';
 import { deriveDayView } from '../derive';
 import { Daybook } from './Daybook';
 
+/** The dev switcher is hidden; a long-press on the top-right corner reveals it. */
+const openSwitcher = () => fireEvent(screen.getByLabelText('Prototype controls'), 'longPress');
+
 // The Daybook shell owns its store internally (created once per mount) AND
 // hosts its own BottomSheetModalProvider (below the store context), so these
 // tests render <Daybook> directly — no external provider — exactly as a real
@@ -24,9 +27,10 @@ const n20 = deriveDayView(getDay(avcUfe, 20), 0).next;
 
 describe('Daybook shell', () => {
   it('renders the check-in for the initial day with the clay dose Next slot', () => {
-    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    render(<Daybook content={avcUfe} initialDay={5} />);
 
-    expect(screen.getByText('Maya · UFE Feb 12')).toBeTruthy();
+    // no fake status line: the device's own status bar shows the time
+    expect(screen.queryByText('9:41')).toBeNull();
     expect(screen.getByText('HOW DOES TODAY FEEL?')).toBeTruthy();
 
     const next = screen.getByLabelText(`Next: ${n5.label} — ${n5.sub}`);
@@ -35,8 +39,9 @@ describe('Daybook shell', () => {
   });
 
   it('day switcher moves to day 10 and lands on a fresh check-in with the pine milestone slot', () => {
-    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    render(<Daybook content={avcUfe} initialDay={5} />);
 
+    openSwitcher();
     fireEvent.press(screen.getByLabelText('Day 10'));
 
     expect(screen.getByText('DAY 10 · MORNING CHECK-IN')).toBeTruthy();
@@ -46,8 +51,9 @@ describe('Daybook shell', () => {
   });
 
   it('day 20 shows the pine cycle Next slot', () => {
-    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    render(<Daybook content={avcUfe} initialDay={5} />);
 
+    openSwitcher();
     fireEvent.press(screen.getByLabelText('Day 20'));
 
     const next = screen.getByLabelText(`Next: ${n20.label} — ${n20.sub}`);
@@ -55,7 +61,7 @@ describe('Daybook shell', () => {
   });
 
   it('picking a face advances the shell from check-in to the noted view', () => {
-    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    render(<Daybook content={avcUfe} initialDay={5} />);
 
     fireEvent.press(screen.getByLabelText('an okay day'));
 
@@ -65,13 +71,13 @@ describe('Daybook shell', () => {
 
 const patient = { firstName: 'Maya', procedureDate: '2027-02-12' };
 const today = new Date(2027, 1, 8);
-const props = { content: avcUfe, statusLabel: 'Maya · UFE Feb 12', patient, today };
+const props = { content: avcUfe, patient, today };
 
 describe('Daybook onboarding', () => {
-  it('starts in onboarding when asked, with no status row and no Next bar', () => {
+  it('starts in onboarding when asked, with no Next bar', () => {
     render(<Daybook {...props} startWithOnboarding />);
     expect(screen.getByText('ADVANCED VASCULAR CENTERS')).toBeTruthy();
-    expect(screen.queryByText('Maya · UFE Feb 12')).toBeNull();
+    expect(screen.queryByText('9:41')).toBeNull();
     expect(screen.queryByLabelText('Feeling something? Check a symptom')).toBeNull();
   });
 
@@ -86,12 +92,56 @@ describe('Daybook onboarding', () => {
 
   it('the dev Setup pill re-enters onboarding', () => {
     render(<Daybook {...props} initialDay={5} />);
+    openSwitcher();
     fireEvent.press(screen.getByLabelText('Setup'));
     expect(screen.getByText('ADVANCED VASCULAR CENTERS')).toBeTruthy();
   });
 
   it('no Setup pill without a patient', () => {
-    render(<Daybook content={avcUfe} initialDay={5} statusLabel="Maya · UFE Feb 12" />);
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    openSwitcher();
+    expect(screen.getByLabelText('Day 10')).toBeTruthy();
     expect(screen.queryByLabelText('Setup')).toBeNull();
+  });
+});
+
+describe('hidden prototype switcher', () => {
+  it('starts hidden: no day pills on screen', () => {
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    expect(screen.queryByLabelText('Day 10')).toBeNull();
+  });
+
+  it('a plain tap on the corner does not open it', () => {
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    fireEvent.press(screen.getByLabelText('Prototype controls'));
+    expect(screen.queryByLabelText('Day 10')).toBeNull();
+  });
+
+  it('a long-press reveals it; picking a day switches and hides it again', () => {
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    openSwitcher();
+    fireEvent.press(screen.getByLabelText('Day 3'));
+    expect(screen.getByText('DAY 3 · MORNING CHECK-IN')).toBeTruthy();
+    expect(screen.queryByLabelText('Day 10')).toBeNull();
+  });
+
+  it('tapping outside closes it without switching', () => {
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    openSwitcher();
+    fireEvent.press(screen.getByLabelText('Close prototype controls'));
+    expect(screen.queryByLabelText('Day 10')).toBeNull();
+    expect(screen.getByText('DAY 5 · MORNING CHECK-IN')).toBeTruthy();
+  });
+
+  it('long-pressing the corner again closes it', () => {
+    render(<Daybook content={avcUfe} initialDay={5} />);
+    openSwitcher();
+    openSwitcher();
+    expect(screen.queryByLabelText('Day 10')).toBeNull();
+  });
+
+  it('is not available during onboarding', () => {
+    render(<Daybook {...props} startWithOnboarding />);
+    expect(screen.queryByLabelText('Prototype controls')).toBeNull();
   });
 });

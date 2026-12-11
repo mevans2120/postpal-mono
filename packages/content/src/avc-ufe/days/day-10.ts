@@ -94,14 +94,14 @@ export const day10: DayContent = {
       4000,
       "TYLENOL TODAY"
     ],
-    "quiet": "No schedule is watching you anymore. Take something only if you need it.",
+    "quiet": "The daily schedule is done. Take something only if you need it.",
     "paired": null
   },
   "interpreters": {
     "Still exhausted": {
       "tag": "EXPECTED AT DAY 10",
       "head": "Fatigue outlasts everything else.",
-      "body": "One to two weeks of real tiredness is the documented norm, longer if you arrived anemic.",
+      "body": "One to two weeks of tiredness is the documented norm, longer if you arrived anemic.",
       "threshold": "Worth raising at Thursday's telehealth. Call sooner if it's <b>getting worse, not better</b>."
     },
     "Brown discharge": {

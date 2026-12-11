@@ -65,7 +65,7 @@ export const day20: DayContent = {
     "Passed some tissue": {
       "tag": "CALL TODAY — USUALLY FINE",
       "head": "Tissue passing is documented and usually completes on its own.",
-      "body": "It happens to fewer than 1 in 10 women, mostly weeks 4–12. The reason to call isn't danger — it's making sure it passed completely.",
+      "body": "It happens to fewer than 1 in 10 women, mostly weeks 4–12. The call is to make sure it passed completely.",
       "threshold": "<b>Call Carrie today</b> either way. Go urgently if there's fever, foul discharge, or severe pain with it."
     }
   }

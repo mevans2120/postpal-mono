@@ -36,7 +36,7 @@ describe('leaf schemas', () => {
     const parsed = InterpreterSchema.parse({
       tag: 'EXPECTED ON DAY 1',
       head: 'Strong, wave-like cramping is the procedure working.',
-      body: 'Most women describe day 1 as the hardest.',
+      body: 'Day 1 cramping is often like a strong period.',
       threshold: 'call if pain is <b>not controlled by your scheduled medicines</b>'
     });
     expect(parsed.care).toBeUndefined();

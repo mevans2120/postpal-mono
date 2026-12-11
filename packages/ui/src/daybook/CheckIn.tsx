@@ -13,9 +13,8 @@ export interface CheckInProps {
 /**
  * The check-in phase (prototype render lines 893–919). Calm budget: eyebrow,
  * the FULL hero (no hairline, no toggle), and the one ask — five faces. Nothing
- * else competes. The status line is owned by the Daybook shell (rendered once,
- * above the phase view), so this view does not render it. Returning from a
- * face-receipt tap keeps the chosen face preselected (state.face survives).
+ * else competes. Returning from a face-receipt tap keeps the chosen face
+ * preselected (state.face survives).
  */
 export function CheckIn({ day }: CheckInProps) {
   const face = useDaybook((s) => s.face);

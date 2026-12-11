@@ -20,17 +20,16 @@ describe('demo PAE receipt — a second procedure with zero UI changes', () => {
   });
 
   it('renders its own procedure copy under the unchanged Daybook', () => {
-    render(<Daybook content={demoPae} initialDay={1} statusLabel="Demo Patient · PAE" />);
+    render(<Daybook content={demoPae} initialDay={1} />);
     expect(screen.getByText('DAY 1 · MORNING CHECK-IN')).toBeTruthy();
     // PAE-specific hero, not the UFE prototype copy — proves it's rendering THIS content
     expect(screen.getByText(/tender day/)).toBeTruthy();
-    expect(screen.getByText('Demo Patient · PAE')).toBeTruthy();
     // five faces render from the shared UI, regardless of procedure
     expect(screen.getAllByRole('button', { name: /day$/ })).toHaveLength(5);
   });
 
   it('drives a full check-in → page flow with the new content', () => {
-    render(<Daybook content={demoPae} initialDay={1} statusLabel="Demo Patient · PAE" />);
+    render(<Daybook content={demoPae} initialDay={1} />);
     fireEvent.press(screen.getByLabelText('a good day'));
     fireEvent.press(screen.getByLabelText('Nothing new'));
     // the same question-led chapters render for PAE content...

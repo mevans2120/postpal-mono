@@ -13,7 +13,6 @@ export default function Index() {
     <Daybook
       content={avcUfe}
       startWithOnboarding
-      statusLabel="Maya · UFE Feb 12"
       patient={{ firstName: 'Maya', procedureDate }}
     />
   );

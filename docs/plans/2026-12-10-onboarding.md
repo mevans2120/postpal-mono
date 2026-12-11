@@ -20,7 +20,7 @@
 2. **"No, something's wrong" stays inside onboarding and offers no contact button.** The design overview rules out any "Call Carrie" action during onboarding. The details step swaps to a "Let your clinic know." state with one **Continue**. It records `detailsFlagged: true` in the store, which nothing reads yet; it becomes a real signal when there is a backend.
 3. **Onboarding copy is content, the patient is a prop.** Clinic-voiced copy lives in `@postpal/content` next to the day copy, so another clinic or procedure gets its own onboarding as data. The first name and procedure date are per-patient and come in through a `patient` prop.
 4. **No back navigation.** The design has none and every screen is a single forward action.
-5. **No persistence.** State resets on reload, like the rest of the prototype. The app starts in onboarding only when told to (`startWithOnboarding`), and the dev switcher gets a **Setup** pill to re-enter it for demos.
+5. **No persistence.** State resets on reload, like the rest of the prototype. The app starts in onboarding when told to (`startWithOnboarding`; the demo app does), and the dev switcher gets a **Setup** pill to re-enter it for demos.
 6. **`demo-pae` gets no onboarding.** `onboarding` is optional in the schema, so the PAE receipt still renders with zero UI changes and no Setup pill.
 7. **Deferred:** Concept 3's optional "see what's coming" arc, and Concept 2's letter. See *Out of scope*.
 
@@ -693,7 +693,7 @@ const procedureDate = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(
   patient={{ firstName: 'Maya', procedureDate }} />
 ```
 
-Keep `initialDay={5}` and **don't** pass `startWithOnboarding`, so the demo still opens on day 5 with onboarding one tap away via Setup. Opening demos on onboarding instead is a product call and a one-prop change.
+Pass `startWithOnboarding` (in place of `initialDay={5}`), so the demo opens on onboarding the way a patient first sees it. The dev switcher still jumps straight to any day, and Setup replays onboarding.
 
 **Step 4: Run to verify it passes**
 

@@ -1,7 +1,8 @@
 import { Daybook } from '@postpal/ui';
 import { avcUfe } from '@postpal/content';
 
-// Demo patient: procedure 4 days out (local calendar), so onboarding reads "IN 4 DAYS".
+// Opens on onboarding, as a patient would first see it; the dev day switcher
+// still jumps straight to any day. Demo patient: procedure 4 days out (local calendar), so onboarding reads "IN 4 DAYS".
 const inFourDays = new Date();
 inFourDays.setDate(inFourDays.getDate() + 4);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -11,7 +12,7 @@ export default function Index() {
   return (
     <Daybook
       content={avcUfe}
-      initialDay={5}
+      startWithOnboarding
       statusLabel="Maya · UFE Feb 12"
       patient={{ firstName: 'Maya', procedureDate }}
     />

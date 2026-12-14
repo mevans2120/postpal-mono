@@ -21,7 +21,7 @@
 | # | Decision | Why |
 |---|---|---|
 | D0 | **No overall-feeling question and no faces anywhere.** The check-in asks only about the day's likely symptoms. `faces.ts`, `FaceGlyph.tsx` and their tests are deleted. | Agreed with Jay (Dec 14): asking her to sum up how she feels is subjective; concrete symptoms aren't. |
-| D1 | **The "noted" phase goes away**: the "Anything to note today?" chips and the free-text note. The check-in ends on today's page. "Feeling something?" (Next bar → interpreter sheet) is unchanged. | Concept 2b lands on today's page with no extra step. The symptom screens now do the chips' job. |
+| D1 | **The "noted" phase goes away**: the "Anything to note today?" step and its chips. The check-in ends on today's page. **The free-text note stays, as a secondary action:** a quiet `Anything else today? Add a note` link under today's answers on today's page, never a check-in step. "Feeling something?" (Next bar → interpreter sheet) is unchanged. | Concept 2b lands on today's page with no extra step, and the symptom screens now do the chips' job on days 1–5. The note is the only place for something we didn't think to ask about (the old "Something else…" chip), so it stays, but nothing blocks landing on the page. |
 | D2 | **Usual ranges are optional content.** If a day's symptom has no `usual`, no range check or flag is shown. The AVC/UFE ranges added in Task 2 are **placeholders**, marked `// PLACEHOLDER — needs clinic sign-off`. | Every clinical claim comes from the clinic. The schema can ship before the numbers do. |
 | D3 | **Answers live in the store for the session**, like `logged`. The demo app seeds earlier days with `initialAnswers`. No persistence or backend. | Prototype scope; the chart needs history to show. |
 | D4 | **Symptom labels come from a procedure-level catalogue** (`content.symptoms`), not from each day. | A past day (e.g. a seeded day 2 with no content) still needs labels in the tap-for-details list. |
@@ -373,13 +373,14 @@ export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers):
 - Add:
 
 ```ts
-export interface DayAnswers { symptoms: Record<string, number | null> } // null = skipped
+export interface DayAnswers { symptoms: Record<string, number | null>; note?: string } // null = skipped
 // state
 checkinStep: number;                    // index into the day's symptoms
 answers: Record<number, DayAnswers>;    // NOT in fresh(): survives switchDay/finishOnboarding, like logged
 // actions
 rateSymptom: (level: number | null) => void;   // null = Skip
 reopenCheckin: () => void;                       // back to step 0, answers kept
+setNote: (text: string) => void;                 // D1: today's free-text note; '' clears it
 // options
 export interface DaybookStoreOptions {
   onboarding?: boolean;
@@ -394,7 +395,8 @@ export interface DaybookStoreOptions {
 - `rateSymptom(level)`: record it for the symptom at `checkinStep`. On the last symptom go to `phase: 'page'`; otherwise go to `checkinStep + 1`.
 - `chooseChip`: keep only the interpreter branch (`openSheet('interpreter', { key, origin: 'feel' })` semantics). `NOTHING_NEW` and `SOMETHING_ELSE` just close the sheet.
 - `resolveInterpreter`: always just closes (no `chips` origin any more). Drop `'chips'` from `SheetPayload.origin`.
-- `answers` is kept across `fresh()`. Re-checking in on a day overwrites only the symptoms she re-answers.
+- `answers` is kept across `fresh()`. Re-checking in on a day overwrites only the symptoms she re-answers, and keeps her note.
+- `setNote(text)`: trims and stores `answers[day].note`; an empty string removes it. Works in any phase (the link is on today's page).
 
 **Step 1: Failing tests.** Replace the `selectFace`, note, chip-routing and receipt-reopen tests (lines 10–64 and 81–91 today) with:
 
@@ -425,6 +427,16 @@ it('answers survive switchDay and finishOnboarding; initialAnswers seed them', (
   s.getState().switchDay(5);
   s.getState().startOnboarding(); s.getState().finishOnboarding();
   expect(s.getState().answers[1].symptoms.cramping).toBe(2);
+});
+it('setNote stores a trimmed note on today, survives a re-check-in, and clears with an empty string', () => {
+  const s = createDaybookStore(3, opts);
+  s.getState().rateSymptom(1); s.getState().rateSymptom(0);
+  s.getState().setNote('  sore shoulder from lying flat ');
+  expect(s.getState().answers[3].note).toBe('sore shoulder from lying flat');
+  s.getState().reopenCheckin(); s.getState().rateSymptom(2); s.getState().rateSymptom(0);
+  expect(s.getState().answers[3].note).toBe('sore shoulder from lying flat');
+  s.getState().setNote('');
+  expect(s.getState().answers[3].note).toBeUndefined();
 });
 it('chips from the feel sheet open the interpreter; resolving just closes', () => {
   const s = createDaybookStore(3, opts);
@@ -562,7 +574,7 @@ it('tapping a symptom row follows it across days', () => {
 ## Task 8: Today's page: answers card or chart, range flags; remove the noted phase
 
 **Files:**
-- Create: `packages/ui/src/daybook/AnswersCard.tsx` (day-1 receipt)
+- Create: `packages/ui/src/daybook/AnswersCard.tsx` (day-1 receipt), `packages/ui/src/daybook/NoteField.tsx` (the inline note input, moved out of `NotedView`)
 - Modify: `packages/ui/src/daybook/TodayPage.tsx`, `packages/ui/src/daybook/Daybook.tsx`, `packages/ui/src/sheets/FeelSheet.tsx` (doc comment only)
 - Delete: `packages/ui/src/daybook/NotedView.tsx`, `packages/ui/src/daybook/NotedView.rn.test.tsx`
 - Test: `packages/ui/src/daybook/TodayPage.rn.test.tsx`, `packages/ui/src/daybook/daybook.rn.test.tsx`
@@ -575,6 +587,7 @@ it('tapping a symptom row follows it across days', () => {
 - **Call flags (D8), first and above any range flags:** for each `callFlags` item, one clay-soft line headed **`{Option} at the {label lowercased}.`** (e.g. "Swelling or a lump at the puncture site."), then the option's `note`, then `Call {meta.contactName} today.` No phone button (deviation #3 still holds; the storyboard mockup asks whether to change that).
   - **Answers card:** a call answer reads e.g. `swelling or a lump · call your clinic` in clay-deep.
 - **Range flags:** for each `outsideRange` item, one clay-soft line: **`{Severity} {label lowercased} is outside the usual range for day {n}.`** `What your clinic says →`. When the item has an `interpreter`, tapping opens `openSheet('interpreter', { key, origin: 'feel' })`; without one, show the sentence alone with no link.
+- **The note, a secondary action (D1):** under today's answers (the answers card, or the chart's details when today is in front), a muted text link `Anything else today? Add a note` (`text-mut`, 12.5px, no button chrome), after `change today's answers →`. Tapping it opens the inline input from today's `NotedView` (move it into a small `NoteField` component: placeholder `A few words is plenty`, `note it` / `back`), which calls `setNote`. Once saved, the link is replaced by the note itself in a `Note` row (ink, regular weight) with `edit` beside it. Earlier days show their note as a `Note` row with no edit. The chart's spoken summary appends "note: {text}".
 - **Remove:** the face receipt and the note receipt. The four chapters below stay unchanged.
 - **Daybook:**
   - Phase dispatch is `checkin` → `CheckIn`, `page` → `TodayPage`.
@@ -593,6 +606,13 @@ it('an answer outside the range adds one flag that opens its interpreter', () =>
   expect(store.getState().sheet?.payload?.key).toBe('Cramping more');
 });
 it('no flag and no range text when the day has no usual ranges', () => { /* fixture without usual */ });
+it('the note is a link under today\'s answers, not a step; saving shows it as a row', () => {
+  fireEvent.press(screen.getByText('Anything else today? Add a note'));
+  fireEvent.changeText(screen.getByLabelText('Your note'), 'sore shoulder');
+  fireEvent.press(screen.getByLabelText('note it'));
+  expect(screen.getByText('sore shoulder')).toBeTruthy();
+  expect(screen.queryByText('Anything else today? Add a note')).toBeNull();
+});
 it('a lump at the puncture site shows the call line with the clinic note, above range flags', () => {
   // day 1, site = 2
   expect(screen.getByText(/Swelling or a lump at the puncture site\./)).toBeTruthy();
@@ -640,7 +660,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
    - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
 4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.
-6. Open a PR from `feat/checkin-rating`. Its description must call out D0 (no feeling question or faces), D1 (note step removed) and D2 (placeholder ranges).
+6. Open a PR from `feat/checkin-rating`. Its description must call out D0 (no feeling question or faces), D1 (note step removed; the note is now a link on today's page) and D2 (placeholder ranges).
 
 ---
 
@@ -649,4 +669,4 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 - **Real usual ranges per symptom per day**, from the clinic, to replace the placeholders in Task 2. The packet's pain goal ("less than 5 on a 1–10 scale") is the place to start for cramping.
 - **The clinic's sign-off on the puncture-site wording** (D8 notes), and on whether a cool, numb or discoloured leg (a call trigger in the packet) should be its own question.
 - Whether Carrie's record (the clinic side) receives the answers. Out of scope here; the store shape (`answers`) is what it would read.
-- Whether the free-text note (D1) is missed enough to come back, for example as a "Something else to tell your clinic?" line after the last symptom.
+- **Days 6–20** (not in this build; see `checkin-rating-overview.md`, "Days 6–20"): which days ask, which questions retire and arrive, the two day-20 symptoms (first period, passed tissue), the seven-colour cap, and what the chart shows past day 5.

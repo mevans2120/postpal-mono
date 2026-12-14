@@ -57,3 +57,13 @@ Agreed with Jay: no overall-feeling question and no faces. The check-in asks onl
 - **Stacked bars:** `checkin-chart-stacked.html` shows Flow 2 day 5 as stacked bars: A (a validated colour per symptom, with a legend), A2 (tap a symptom to follow it across days), and B (one colour, blocks split by gaps).
 - **Stacked bars, calm:** `checkin-chart-stacked-calm.html` drops the bright colours. E uses a muted per-symptom palette (validated) with labels beside today's bar. Today's blocks are labelled beside the bar; C uses two alternating clay tones, and D uses neutral blocks where a tapped symptom turns clay.
 - **Stacked bars, muted (chosen):** `checkin-chart-stacked-final.html` keeps the muted per-symptom colours, drops the labels in the chart and the box around today. The day in front (today by default, or a tapped day) is in full colour; other days are softened.
+
+## Days 6–20 (thinking, not in the build plan yet)
+Content exists for days 1, 3, 5, 10 and 20 only. The build plan gives days 10 and 20 a check-in (day 10: cramping, tiredness, discharge; day 20: cramping, discharge), but the storyboards stop at day 5.
+
+1. **Which days ask.** Each content day's questions carry forward until the next content day: day 5's on days 5–9, day 10's on 10–19, day 20's from 20. She is asked every morning she opens the app, but the list shrinks, so a day-14 check-in is three taps.
+2. **Questions retire and arrive.** The puncture site and nausea retire after day 3, constipation after day 5 (it follows the pain medicines), fever after day 5 unless the clinic wants it longer. Day 20 adds two symptoms from our own day-20 interpreter copy, both needing clinic sign-off:
+   - **First period:** `Not yet` / `Started` / `Heavier than usual` / `Soaking a pad an hour` (call).
+   - **Passed some tissue:** `No` / `Yes` (call: the interpreter already says "Call Carrie today either way").
+3. **The seven-colour cap.** The catalogue would grow to nine. Symptoms that are never asked within the same five answered days can share a colour slot (site ↔ first period, nausea ↔ passed tissue). Content would name each symptom's slot, and a test would fail if two symptoms sharing a slot can ever appear in the same chart.
+4. **The chart past day 5.** "Last 5 answered days" means day 20 shows days 16–20: small, quiet bars without the early peak. Options: keep it (simplest, and it's her recent days that matter); or let the chart scroll sideways with today at the right edge, so the whole recovery is one swipe back.

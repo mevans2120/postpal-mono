@@ -9,7 +9,8 @@
 **Tech Stack:** Zod (`packages/content`), Zustand vanilla store, React Native + NativeWind, `react-native-svg` (already a dependency), Jest (`content`, `ui` node, `ui-rn` with jest-expo + RNTL).
 
 **Design source of truth:** `docs/design/checkin-rating-concepts-121126/`
-- `checkin-symptoms-only.html`: the check-in screens, the day-1 answers card, and the day-3 chart (option A line or option B bars; see D7).
+- `checkin-symptoms-only.html`: the check-in screens and the day-1 answers card. Its day-3 chart is superseded.
+- `checkin-chart-stacked-final.html`: **the chart** (D7): stacked bars, muted per-symptom colours, the day in front in full colour.
 - `checkin-rating-concept-2b-one-at-a-time-revised.html`: the answer layout and carry-forward pill. Ignore its feeling step and faces; they were dropped.
 - `checkin-rating-overview.md`: decisions and open questions.
 
@@ -28,7 +29,7 @@
 | D6 | **The chart appears once she has answered 2 or more days up to today, and shows the last 5.** A day counts as answered once any symptom has been answered or skipped. Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
 | D8 | **Some symptoms have their own answers instead of None–Severe.** The puncture site asks *what she sees*: `Looks fine` / `A bruise` / `Swelling or a lump` / `Bleeding or oozing`. An answer can be marked `call`, which puts a **"call your clinic today"** line on today's page with the clinic's own instruction. | AVC's UFE packet (`care-tracker-monorepo/docs/beta-test-dr-constantino/procedureinformationavc/UAE.pdf` p.1): check the site for swelling or bleeding; call if "a ball builds up under the skin" or for "light bleeding/oozing". A bruise is expected (our day-1 copy). Severity doesn't describe that. |
 | D9 | **Added from the packet:** the puncture site (days 1–3, D8) and constipation (days 2–5, None–Severe; packet p.3: the pain medicines cause it). | Both come from the clinic's own discharge instructions, not invented. |
-| D7 | **Chart form: A (dots on a line) or B (bars).** Each day's height is its load: the levels she reported added up (None 0 → Severe 3; skipped counts as 0), capped at 12. Task 7 is written for both; pick one before starting it. | The two concepts differ only in the mark. |
+| D7 | **Chart form: stacked bars in muted per-symptom colours** (decided Dec 14). One bar per day; each reported symptom is a block as tall as its units (`symptomUnits`: None 0 → Severe 3, choice symptoms 0/1/3, skipped 0), stacked in catalogue order. The bars scale to the busiest day shown (at least 6 units). The day in front (today on mount, or the tapped day) is in full colour and the other days soften; there are no labels in the chart and no selection box. Tapping a symptom in the details list fades every other symptom. | The user chose muted colours over one-colour and labelled versions; the list underneath names the blocks, so colour is never the only cue. |
 
 Copy rules carried in: state facts, never how she feels; feedback names the range ("usual for day 3"), never a verdict; no "improving". The chart title is `Your symptoms so far`.
 
@@ -245,7 +246,7 @@ export const SEVERITY = [
 **Step 1: Failing tests** (append to `derive.test.ts`):
 
 ```ts
-import { rangeStatus, symptomLoad, historyDays, outsideRange } from './derive';
+import { rangeStatus, symptomLoad, symptomUnits, historyDays, outsideRange } from './derive';
 import type { DayAnswers } from './store';
 
 const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
@@ -271,6 +272,18 @@ it('callFlags lists answers her clinic asks her to call about', () => {
 it('symptomLoad adds levels; skipped counts as nothing', () => {
   expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
   expect(symptomLoad(a({}))).toBe(0);
+});
+it('symptomUnits stacks in catalogue order and leaves out zero answers', () => {
+  const cat = {
+    cramping: { label: 'Cramping' },
+    fever: { label: 'Fever or chills' },
+    site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] }
+  } as never;
+  expect(symptomUnits(a({ site: 1, cramping: 2, fever: 0 }), cat)).toEqual([
+    { id: 'cramping', units: 2, call: false },
+    { id: 'site', units: 1, call: false }
+  ]);
+  expect(symptomUnits(a({ site: 2 }), cat)).toEqual([{ id: 'site', units: 3, call: true }]);
 });
 it('historyDays: answered days up to today, last 5, ascending', () => {
   const x = a({ cramping: 1 });
@@ -299,14 +312,23 @@ export type RangeStatus = 'usual' | 'outside' | null;
 export const rangeStatus = (level: number, usual?: readonly [number, number]): RangeStatus =>
   usual ? (level >= usual[0] && level <= usual[1] ? 'usual' : 'outside') : null;
 
-export const MAX_LOAD = 12;  // chart cap
-/** Choice symptoms (D8): first answer 0, a `call` answer 3, any other answer 1. Scale symptoms: their level. */
+export const MIN_CHART_UNITS = 6;  // chart scale floor (D7)
+/** One answer's units. Choice symptoms (D8): first answer 0, a `call` answer 3, any other 1. Scale symptoms: their level. Skipped: 0. */
+export function answerUnits(id: string, v: number | null | undefined, catalogue: Record<string, Symptom> = {}): number {
+  if (v == null) return 0;
+  const opts = catalogue[id]?.options;
+  return opts ? (v === 0 ? 0 : opts[v]?.call ? 3 : 1) : v;
+}
+/** Stack blocks for one day, bottom first, in catalogue order; zero-unit answers are left out. */
+export function symptomUnits(ans: DayAnswers, catalogue: Record<string, Symptom>): { id: string; units: number; call: boolean }[] {
+  return Object.keys(catalogue).flatMap((id) => {
+    const v = ans.symptoms[id];
+    const units = answerUnits(id, v, catalogue);
+    return units ? [{ id, units, call: v != null && !!catalogue[id].options?.[v]?.call }] : [];
+  });
+}
 export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom> = {}): number {
-  return Object.entries(ans.symptoms).reduce<number>((n, [id, v]) => {
-    if (v == null) return n;
-    const opts = catalogue[id]?.options;
-    return n + (opts ? (v === 0 ? 0 : opts[v]?.call ? 3 : 1) : v);
-  }, 0);
+  return Object.entries(ans.symptoms).reduce<number>((n, [id, v]) => n + answerUnits(id, v, catalogue), 0);
 }
 
 export interface CallItem { id: string; option: string; note: string }
@@ -473,27 +495,27 @@ it('progress dots count the symptoms', () => { /* 1 dot-on + 3 dots on day 1 */ 
 
 ## Task 7: History chart + tap for details
 
-**Pick the chart form first (D7).** A and B share everything except the mark.
+Chart form is decided (D7): stacked bars, muted per-symptom colours.
 
 **Files:**
 - Create: `packages/ui/src/daybook/HistoryChart.tsx`
+- Modify: `packages/ui/tokens.js` (symptom colours)
 - Test: `packages/ui/src/daybook/HistoryChart.rn.test.tsx`
 
-**Spec (`checkin-symptoms-only.html`, day 3):**
+**Spec (`checkin-chart-stacked-final.html`):**
 - **Card:** white, `rounded-[16px]`, line border, title `Your symptoms so far` (serif italic, muted).
-- **Columns:** one per day from `historyDays(answers, today)`, evenly spaced, with labels `DAY n` and `TODAY` (pine) below.
-- **Height:** each day's height is `min(symptomLoad(ans, content.symptoms), MAX_LOAD) / MAX_LOAD` of the plot height. No axis, gridlines, numbers or key.
-- **Mark:**
-  - **A, line:** a clay dot (r 7, 2px white ring) at that height. The dots are joined by a 2px `#cbbfb0` polyline (token `line-strong`; add it to `tokens.js` if missing), with a faint baseline. The line and dots go in an `Svg`.
-  - **B, bars:** a 32px-wide rounded bar (rx 5, `#dfa286`, which goes in tokens as `clay-bar`) rising from a baseline. A zero-load day shows a 3px stub, so it still has something to tap.
-- **Tapping:** each day is a `Pressable` over its column, with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: show answers"`.
-  - Absolute `top`/`left` (and the bar height) come from computed geometry as an inline `style`. That's technically necessary (a dynamic value), so add the justifying comment, as MedRailSheet does.
-- **Selection:** a 2px pine ring (A) or outline (B) on the selected day. Today is selected on mount.
+- **Colours:** add seven tokens `sym-1` … `sym-7` to `tokens.js`: `#b5603f`, `#45ad8f`, `#b98a24`, `#7f9ce0`, `#bc5d84`, `#97bd5c`, `#7b60b5`. A symptom's colour is its position in the procedure's catalogue (first symptom `sym-1`, and so on), so a symptom keeps its colour every day; never cycle. This palette passed the dataviz validator (light mode) for colour-blind separation only because the details list names every block; keep the list. Add a content test that every catalogue has at most 7 symptoms.
+- **Columns:** one per day from `historyDays(answers, today)`, evenly spaced, with labels `DAY n` and `TODAY` below (muted; pine for the day in front). No axis, gridlines, numbers, legend or labels in the plot.
+- **Bars:** 30px wide. Blocks come from `symptomUnits(ans, content.symptoms)`, bottom first. Each block is `units × unit` tall, where `unit = plotHeight / max(MIN_CHART_UNITS, largest load shown)`, with a 2px surface gap between blocks and rx 2. A `call` block gets a 1.5px ink outline. A day with nothing reported shows a 3px muted stub so it can still be tapped.
+- **The day in front:** today on mount, or the tapped day. Its blocks are at full opacity; every other day's blocks are at 0.32. No ring or box.
+- **Tapping a day:** each day is a `Pressable` over its column, with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: show answers"`.
+  - Absolute `top`/`left`, block heights and the colours come from computed geometry as inline `style`/SVG props. That's technically necessary (dynamic values), so add the justifying comment, as MedRailSheet does.
 - **Details below the chart:**
   - **Header:** `TODAY`/`DAY n` (pine, 10px bold).
-  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each shows the catalogue label and `SEVERITY[level].label` (or, for a choice symptom, its option label), or `Skipped`. A `call` answer is shown in clay-deep. None and Skipped are muted; Mild and up are ink semibold.
+  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each starts with a 9px rounded chip in the symptom's colour, then the catalogue label, then `SEVERITY[level].label` (or, for a choice symptom, its option label), or `Skipped`. A `call` answer is shown in clay-deep. None and Skipped are muted; Mild and up are ink semibold.
+  - **Following a symptom:** tapping a row highlights that symptom: its blocks on every day go to full opacity, everything else to 0.14, and the row goes bold. Tapping it again clears it. Below the rows, a muted hint: `Tap a symptom to follow it across the days.`
   - **Change link:** only today's panel has `change today's answers →`, which calls `reopenCheckin`.
-- **Screen readers:** an `accessibilityLabel` on the card lists each day's reported symptoms, e.g. "Your symptoms: day 1 moderate cramping, severe nausea; day 2 …; today severe cramping, mild fever or chills, severe tiredness". A day with nothing reported reads "nothing reported".
+- **Screen readers:** an `accessibilityLabel` on the card lists each day's reported symptoms, e.g. "Your symptoms: day 1 moderate cramping, severe nausea; day 2 …; today severe cramping, mild fever or chills, severe tiredness". A day with nothing reported reads "nothing reported". Rows are buttons labelled "{Symptom}: follow across days".
 
 **Step 1: Failing tests:**
 
@@ -517,7 +539,17 @@ it('tapping an earlier day shows that day, without a change link', () => {
 it('has a spoken summary of what she reported each day', () => {
   expect(screen.getByLabelText(/Your symptoms: day 1 moderate cramping, severe nausea/)).toBeTruthy();
 });
-it('height grows with load and no faces are drawn', () => { /* compare mark geometry by testID "mark-{day}" */ });
+it('stacks one block per reported symptom, in catalogue order', () => {
+  /* testIDs "block-{day}-{symptomId}": day 1 has cramping and nausea blocks, no fever block (None) */
+});
+it('the day in front is full colour and other days are softened', () => {
+  fireEvent.press(screen.getByLabelText('Day 2: show answers'));
+  /* block-2-* opacity 1; block-3-* opacity 0.32 */
+});
+it('tapping a symptom row follows it across days', () => {
+  fireEvent.press(screen.getByLabelText('Tiredness: follow across days'));
+  /* block-*-tiredness opacity 1; block-*-cramping opacity 0.14; press again clears */
+});
 ```
 
 **Step 2:** `npx jest --selectProjects ui-rn HistoryChart`. Expected: FAIL.

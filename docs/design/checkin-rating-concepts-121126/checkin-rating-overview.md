@@ -48,3 +48,6 @@ Concept 2 with three changes from feedback:
 ## Decision (Dec 11, 2026)
 - **Check-in flow:** concept 2b. Overall feeling first, then one screen per symptom, then straight to today's page.
 - **Chart from day 2:** faces on a line with the **halo** cue (`checkin-chart-symptom-cue.html`, option 1). Tapping a face shows that day's answers below the chart, and only today's can be changed.
+
+## Revised decision (Dec 14, 2026): symptoms only
+Agreed with Jay: no overall-feeling question and no faces. The check-in asks only about the day's likely symptoms (`checkin-symptoms-only.html`). From day 2 the chart shows how much she reported each day, with a tap for each day's answers. Chart form is still open: A, dots on a line, or B, bars. This replaces the feeling step and the faces-with-halo chart above.

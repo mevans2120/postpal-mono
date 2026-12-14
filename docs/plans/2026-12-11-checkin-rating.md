@@ -2,15 +2,15 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Replace the one-tap face check-in with the chosen concept 2b: overall feeling, then one screen per likely symptom, landing straight on today's page. From day 2, today's page shows her check-ins as faces on a line, with a halo for how much she reported and a tap to see each day's answers.
+**Goal:** Replace the one-tap face check-in with a symptoms-only check-in: one screen per likely symptom for the day (None / Mild / Moderate / Severe, or skip), landing straight on today's page. There is no overall-feeling question and there are no faces. From day 2, today's page charts how much she reported each day, and tapping a day shows its answers.
 
-**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the halo load and history selection. The UI swaps `CheckIn` and the noted phase for step screens, and swaps the receipts on today's page for an answers card or the history chart.
+**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the per-day load and history selection. The UI swaps `CheckIn` and the noted phase for symptom screens, swaps the receipts on today's page for an answers card or the history chart, and removes the face glyphs.
 
 **Tech Stack:** Zod (`packages/content`), Zustand vanilla store, React Native + NativeWind, `react-native-svg` (already a dependency), Jest (`content`, `ui` node, `ui-rn` with jest-expo + RNTL).
 
 **Design source of truth:** `docs/design/checkin-rating-concepts-121126/`
-- `checkin-rating-concept-2b-one-at-a-time-revised.html`: the check-in flow, the faces and the day-1 receipt.
-- `checkin-chart-symptom-cue.html`, option 1 (halo): the history chart and tap-for-details.
+- `checkin-symptoms-only.html`: the check-in screens, the day-1 answers card, and the day-3 chart (option A line or option B bars; see D7).
+- `checkin-rating-concept-2b-one-at-a-time-revised.html`: the answer layout and carry-forward pill. Ignore its feeling step and faces; they were dropped.
 - `checkin-rating-overview.md`: decisions and open questions.
 
 ---
@@ -19,14 +19,18 @@
 
 | # | Decision | Why |
 |---|---|---|
+| D0 | **No overall-feeling question and no faces anywhere.** The check-in asks only about the day's likely symptoms. `faces.ts`, `FaceGlyph.tsx` and their tests are deleted. | Agreed with Jay (Dec 14): asking her to sum up how she feels is subjective; concrete symptoms aren't. |
 | D1 | **The "noted" phase goes away**: the "Anything to note today?" chips and the free-text note. The check-in ends on today's page. "Feeling something?" (Next bar → interpreter sheet) is unchanged. | Concept 2b lands on today's page with no extra step. The symptom screens now do the chips' job. |
 | D2 | **Usual ranges are optional content.** If a day's symptom has no `usual`, no range check or flag is shown. The AVC/UFE ranges added in Task 2 are **placeholders**, marked `// PLACEHOLDER — needs clinic sign-off`. | Every clinical claim comes from the clinic. The schema can ship before the numbers do. |
 | D3 | **Answers live in the store for the session**, like `logged`. The demo app seeds earlier days with `initialAnswers`. No persistence or backend. | Prototype scope; the chart needs history to show. |
 | D4 | **Symptom labels come from a procedure-level catalogue** (`content.symptoms`), not from each day. | A past day (e.g. a seeded day 2 with no content) still needs labels in the tap-for-details list. |
-| D5 | **A day without `checkin` asks only the feeling step** (demo-pae). | Keeps the "second procedure with zero UI changes" guarantee. |
-| D6 | **The chart appears once she has answers for 2 or more days up to today, and shows the last 5.** Day 1 shows the answers card instead. | Concept: "one check-in isn't a history"; five columns fit the phone. |
+| D5 | **A day without `checkin` has nothing to ask, so it opens straight on today's page** (demo-pae), with no answers card. | Keeps the "second procedure with zero UI changes" guarantee. |
+| D6 | **The chart appears once she has answered 2 or more days up to today, and shows the last 5.** A day counts as answered once any symptom has been answered or skipped. Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
+| D7 | **Chart form: A (dots on a line) or B (bars).** Each day's height is its load: the levels she reported added up (None 0 → Severe 3; skipped counts as 0), capped at 12. Task 7 is written for both; pick one before starting it. | The two concepts differ only in the mark. |
 
-Copy rules carried in: state facts, never how she feels; feedback names the range ("usual for day 3"), never a verdict; no "improving".
+Copy rules carried in: state facts, never how she feels; feedback names the range ("usual for day 3"), never a verdict; no "improving". The chart title is `Your symptoms so far`.
+
+**Task order:** 1, 2, 4, 5, 6, 7, 8, **3**, 9, 10. Task 3 removes the faces and runs after Task 8, once nothing imports them.
 
 ---
 
@@ -175,61 +179,22 @@ it('every AVC/UFE day asks about at least one catalogued symptom', () => {
 
 ---
 
-## Task 3: Faces: feeling labels and distinct ends
+## Task 3: Remove the faces (D0)
 
 **Files:**
-- Modify: `packages/ui/src/primitives/faces.ts`, `packages/ui/src/primitives/FaceGlyph.tsx`
-- Test: `packages/ui/src/primitives/faces.rn.test.tsx`
+- Delete: `packages/ui/src/primitives/faces.ts`, `packages/ui/src/primitives/FaceGlyph.tsx`, `packages/ui/src/primitives/faces.rn.test.tsx`
+- Modify: every importer (`grep -rn "faces'\|FaceGlyph" packages apps`): today `CheckIn.tsx`, `NotedView.tsx`, `TodayPage.tsx` and some tests. Those files are rewritten or deleted in Tasks 6 and 8.
 
-**Spec** (from the 2b comparison row; viewBox 34):
+This task runs **after Task 8**: until the check-in and today's page are rewritten, they still import the faces. Doing it last keeps every commit green.
 
-| i | Label | Eyes | Brows | Mouth |
-|---|---|---|---|---|
-| 0 | Good | happy arcs `M10 14.5 Q12.5 11.5 15 14.5`, `M19 14.5 Q21.5 11.5 24 14.5` | – | open grin `M10 19 Q17 28.5 24 19 Z`, stroke + fill at 18% |
-| 1 | Pretty good | dots | – | `M11 20.5 Q17 25 23 20.5` |
-| 2 | Okay | dots | – | `M11.5 21.5 H22.5` |
-| 3 | Pretty hard | dots | – | `M11.5 23.5 Q17 20.5 22.5 23.5` |
-| 4 | Hard | dots | worried, inner ends high: `M9.5 12 L14.5 9.8`, `M24.5 12 L19.5 9.8` | `M10.5 25.5 Q17 18 23.5 25.5` |
-
-**Step 1: Failing tests:**
-
-```ts
-import { FACE_LABELS, FACE_FEATURES, faceReceiptText } from './faces';
-it('labels describe how she feels overall, not the day', () => {
-  expect(FACE_LABELS).toEqual(['Good', 'Pretty good', 'Okay', 'Pretty hard', 'Hard']);
-  expect(faceReceiptText(2)).toBe('okay');
-});
-it('the ends differ from their neighbours by more than the mouth', () => {
-  expect(FACE_FEATURES[0].eyes).toBe('arcs');
-  expect(FACE_FEATURES[1].eyes).toBe('dots');
-  expect(FACE_FEATURES[4].brows).toBeDefined();
-  expect(FACE_FEATURES[3].brows).toBeUndefined();
-});
-```
-
-Also replace this file's existing label assertions with the above.
-
-**Step 2:** `npx jest --selectProjects ui-rn faces`. Expected: FAIL.
-
-**Step 3: Implement.** In `faces.ts`, replace `FACE_MOUTHS` with:
-
-```ts
-export interface FaceFeatures { eyes: 'dots' | 'arcs'; brows?: [string, string]; mouth: string; mouthFilled?: boolean }
-export const FACE_FEATURES: FaceFeatures[] = [ /* the table above */ ];
-export const FACE_COUNT = FACE_FEATURES.length;
-export const FACE_LABELS = ['Good', 'Pretty good', 'Okay', 'Pretty hard', 'Hard'];
-/** Her own word, lowercased for mid-sentence use ("Feeling: okay"). Never a comparison. */
-export const faceReceiptText = (i: number): string => FACE_LABELS[i].toLowerCase();
-```
-
-In `FaceGlyph.tsx`, draw from `FACE_FEATURES[index]`: arcs as `Path`s (no fill), brows as `Path`s, and the mouth with `fill={mouthFilled ? stroke : 'none'}` and `fillOpacity={mouthFilled ? 0.18 : undefined}`. Keep the circle, selected treatment and sizes as they are. Run `grep -rn FACE_MOUTHS packages` and update every user.
-
-**Step 4:** `npx jest --selectProjects ui-rn`. Expected: faces PASS. Other suites that assert the old labels ("a good day") will fail; fix those assertions to the new labels in this task.
-**Step 5: Commit:** `feat(ui): feeling labels and distinct end faces`
+**Step 1:** `git rm` the three files.
+**Step 2:** `npm run typecheck` and `npm test`. Expected: PASS, with no remaining importers. Any hit means Task 6 or 8 left a face behind; fix it there.
+**Step 3:** `grep -rn "a good day\|a hard day\|FACE_" packages apps docs/daybook-prototype-one-pager.md`. Expected: no hits outside `docs/design` and `docs/plans`.
+**Step 4: Commit:** `refactor(ui): remove the face glyphs`
 
 ---
 
-## Task 4: Pure helpers: severity copy, range check, halo load, history
+## Task 4: Pure helpers: severity copy, range check, load, history
 
 **Files:**
 - Create: `packages/ui/src/severity.ts`
@@ -252,7 +217,7 @@ export const SEVERITY = [
 import { rangeStatus, symptomLoad, historyDays, outsideRange } from './derive';
 import type { DayAnswers } from './store';
 
-const a = (feeling: number, symptoms: Record<string, number | null>): DayAnswers => ({ feeling, symptoms });
+const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
 
 it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
   expect(rangeStatus(2, [1, 2])).toBe('usual');
@@ -261,14 +226,15 @@ it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
   expect(rangeStatus(2, undefined)).toBeNull();
 });
 it('symptomLoad adds levels; skipped counts as nothing', () => {
-  expect(symptomLoad(a(2, { cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
-  expect(symptomLoad(a(0, {}))).toBe(0);
+  expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
+  expect(symptomLoad(a({}))).toBe(0);
 });
 it('historyDays: answered days up to today, last 5, ascending', () => {
-  const ans = { 1: a(2, {}), 2: a(1, {}), 3: a(3, {}), 5: a(1, {}), 6: a(1, {}), 7: a(1, {}), 9: a(0, {}) };
+  const x = a({ cramping: 1 });
+  const ans = { 1: x, 2: x, 3: x, 5: x, 6: x, 7: x, 9: a({ cramping: null }) }; // a skip still counts as answered
   expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
   expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
-  expect(historyDays({ 1: { feeling: null, symptoms: {} } }, 1)).toEqual([]); // no feeling = not answered
+  expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
 });
 it('outsideRange lists answered symptoms outside the day range, in day order', () => {
   const day = { checkin: { symptoms: [
@@ -276,7 +242,7 @@ it('outsideRange lists answered symptoms outside the day range, in day order', (
     { id: 'fever', usual: [0, 1] as [number, number] },
     { id: 'nausea' }
   ] } };
-  const out = outsideRange(day as never, a(3, { cramping: 3, fever: 1, nausea: 3 }));
+  const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
   expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
 });
 ```
@@ -290,12 +256,13 @@ export type RangeStatus = 'usual' | 'outside' | null;
 export const rangeStatus = (level: number, usual?: readonly [number, number]): RangeStatus =>
   usual ? (level >= usual[0] && level <= usual[1] ? 'usual' : 'outside') : null;
 
+export const MAX_LOAD = 12;  // chart cap
 export const symptomLoad = (ans: DayAnswers): number =>
   Object.values(ans.symptoms).reduce<number>((n, v) => n + (v ?? 0), 0);
 
 export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
   Object.keys(answers).map(Number)
-    .filter((d) => d <= today && answers[d].feeling !== null)
+    .filter((d) => d <= today && Object.keys(answers[d].symptoms).length > 0)
     .sort((x, y) => x - y)
     .slice(-max);
 
@@ -322,65 +289,62 @@ export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers):
 
 **Shape changes:**
 - `Phase` becomes `'onboard' | 'checkin' | 'page'` (D1: `noted` removed).
-- Remove `face`, `note`, `noteInputOpen`, `noteDraft`, `selectFace`, `reopenNoted`, `submitNote`, `cancelNote` and `setNoteDraft`.
+- Remove `face`, `note`, `noteInputOpen`, `noteDraft`, `selectFace`, `reopenNoted`, `submitNote`, `cancelNote` and `setNoteDraft`. There is no feeling state (D0).
 - Add:
 
 ```ts
-export interface DayAnswers { feeling: number | null; symptoms: Record<string, number | null> } // null = skipped
+export interface DayAnswers { symptoms: Record<string, number | null> } // null = skipped
 // state
-checkinStep: number;                    // 0 = feeling, 1..n = symptoms
+checkinStep: number;                    // index into the day's symptoms
 answers: Record<number, DayAnswers>;    // NOT in fresh(): survives switchDay/finishOnboarding, like logged
 // actions
-chooseFeeling: (i: number) => void;
 rateSymptom: (level: number | null) => void;   // null = Skip
 reopenCheckin: () => void;                       // back to step 0, answers kept
 // options
 export interface DaybookStoreOptions {
   onboarding?: boolean;
-  /** Symptom ids asked on each day, in order (from content). Absent day = feeling step only. */
+  /** Symptom ids asked on each day, in order (from content). Absent day = nothing to ask (D5). */
   symptomsByDay?: Record<number, string[]>;
   /** Seed earlier days (demo). */
   initialAnswers?: Record<number, DayAnswers>;
 }
 ```
 
-- `chooseFeeling(i)`: set `answers[day].feeling = i`. If the day has no symptoms, go to `phase: 'page'`; otherwise go to `checkinStep: 1`.
-- `rateSymptom(level)`: record it for the symptom at `checkinStep - 1`. On the last symptom go to `phase: 'page'`; otherwise go to `checkinStep + 1`.
+- `fresh(day)` (and so the initial state, `switchDay` and `finishOnboarding`) starts at `phase: 'checkin'`, `checkinStep: 0`, unless the day has no symptoms, in which case it starts at `phase: 'page'` (D5).
+- `rateSymptom(level)`: record it for the symptom at `checkinStep`. On the last symptom go to `phase: 'page'`; otherwise go to `checkinStep + 1`.
 - `chooseChip`: keep only the interpreter branch (`openSheet('interpreter', { key, origin: 'feel' })` semantics). `NOTHING_NEW` and `SOMETHING_ELSE` just close the sheet.
 - `resolveInterpreter`: always just closes (no `chips` origin any more). Drop `'chips'` from `SheetPayload.origin`.
-- `fresh(day)` resets `checkinStep: 0` and keeps `answers`. Re-checking in on a day overwrites only the fields she re-answers.
+- `answers` is kept across `fresh()`. Re-checking in on a day overwrites only the symptoms she re-answers.
 
 **Step 1: Failing tests.** Replace the `selectFace`, note, chip-routing and receipt-reopen tests (lines 10–64 and 81–91 today) with:
 
 ```ts
 const opts = { symptomsByDay: { 3: ['cramping', 'fever'] } };
 
-it('feeling → each symptom → page, recording answers', () => {
+it('steps through each symptom to the page, recording answers', () => {
   const s = createDaybookStore(3, opts);
-  s.getState().chooseFeeling(3);
-  expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 1 });
+  expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
   s.getState().rateSymptom(3);
+  expect(s.getState().checkinStep).toBe(1);
   s.getState().rateSymptom(null);            // skip the last one
   expect(s.getState().phase).toBe('page');
-  expect(s.getState().answers[3]).toEqual({ feeling: 3, symptoms: { cramping: 3, fever: null } });
+  expect(s.getState().answers[3]).toEqual({ symptoms: { cramping: 3, fever: null } });
 });
-it('a day with no symptoms goes straight from feeling to the page', () => {
-  const s = createDaybookStore(5, opts);
-  s.getState().chooseFeeling(1);
-  expect(s.getState().phase).toBe('page');
+it('a day with no symptoms opens straight on the page', () => {
+  expect(createDaybookStore(5, opts).getState().phase).toBe('page');
 });
 it('reopenCheckin returns to step 0 with answers kept', () => {
   const s = createDaybookStore(3, opts);
-  s.getState().chooseFeeling(3); s.getState().rateSymptom(2); s.getState().rateSymptom(1);
+  s.getState().rateSymptom(2); s.getState().rateSymptom(1);
   s.getState().reopenCheckin();
   expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
-  expect(s.getState().answers[3].feeling).toBe(3);
+  expect(s.getState().answers[3].symptoms.cramping).toBe(2);
 });
 it('answers survive switchDay and finishOnboarding; initialAnswers seed them', () => {
-  const s = createDaybookStore(3, { ...opts, initialAnswers: { 1: { feeling: 2, symptoms: {} } } });
+  const s = createDaybookStore(3, { ...opts, initialAnswers: { 1: { symptoms: { cramping: 2 } } } });
   s.getState().switchDay(5);
   s.getState().startOnboarding(); s.getState().finishOnboarding();
-  expect(s.getState().answers[1].feeling).toBe(2);
+  expect(s.getState().answers[1].symptoms.cramping).toBe(2);
 });
 it('chips from the feel sheet open the interpreter; resolving just closes', () => {
   const s = createDaybookStore(3, opts);
@@ -400,102 +364,101 @@ Keep the existing escalate, switchDay, logDose and onboarding tests, and drop an
 
 ---
 
-## Task 6: Check-in screens (feeling + one symptom per screen)
+## Task 6: Check-in screens (one symptom per screen)
 
 **Files:**
 - Modify (rewrite): `packages/ui/src/daybook/CheckIn.tsx`
 - Test (rewrite): `packages/ui/src/daybook/CheckIn.rn.test.tsx`
 
-**Spec (2b screens 1–3):**
-- **Step 0:**
-  - Eyebrow `day.eyebrow` ("DAY 3 · MORNING CHECK-IN").
-  - Question `How are you feeling overall?` (serif, `text-[26px] leading-[34px]`, `accessibilityRole="header"`).
-  - Five full-width rows that share the remaining height (`flex-1` each, max ~110px): a `FaceGlyph` (36) plus `FACE_LABELS[i]`, with `accessibilityLabel={FACE_LABELS[i]}` and `accessibilityState={{ selected }}`.
-  - The selected row gets a pine border.
-- **Steps 1..n:**
-  - Eyebrow `DAY {n} · {step+1} OF {n+1}`.
-  - A pine-soft carry-forward pill for the previous answer: `✓ Feeling: okay` on step 1, then `✓ Cramping: moderate`. The range check is not shown here; it appears on today's page (avoids anchoring).
-  - Question `{label} today?` and sub `Pick the closest, or skip.`
-  - Four full-width answers (`flex-1`): `SEVERITY[i].label` on the left and `SEVERITY[i].description` on the right in muted 11.5px. A previously chosen level is preselected.
-  - A `Skip` text button (`accessibilityRole="button"`).
-- **All steps:** `ProgressDots count={n+1} current={step}` at the bottom. The ScrollView is keyed by step so each screen starts at the top. Announce the question on step change like Onboarding does (`AccessibilityInfo.announceForAccessibility`, prevKey ref, no announce on mount).
-- Labels come from `content.symptoms[id].label`, so `CheckIn` needs `content` (or the catalogue) as a prop.
+**Spec (`checkin-symptoms-only.html` screens 1–2):**
+- **Eyebrow:** `{day.eyebrow} · {step+1} OF {n}` ("DAY 1 · MORNING CHECK-IN · 1 OF 4").
+- **Carry-forward pill** (from step 2 on): a pine-soft pill for the previous answer, e.g. `✓ Cramping: moderate` or `✓ Cramping: skipped`. The range check is not shown here; it appears on today's page (avoids anchoring).
+- **Question:** `{label} today?` (serif, `text-[26px] leading-[34px]`, `accessibilityRole="header"`), sub `Pick the closest, or skip.`
+- **Answers:** four full-width answers that share the remaining height (`flex-1` each, max ~110px). `SEVERITY[i].label` sits on the left and `SEVERITY[i].description` on the right in muted 11.5px, with `accessibilityState={{ selected }}`. A previously chosen level is preselected with a pine border.
+- **Skip:** a `Skip` text button (`accessibilityRole="button"`).
+- **Progress:** `ProgressDots count={n} current={step}` at the bottom.
+- **Scroll and announce:** the ScrollView is keyed by step so each screen starts at the top. Announce the question on step change like Onboarding does (`AccessibilityInfo.announceForAccessibility`, prevKey ref, no announce on mount).
+- **Labels:** these come from `content.symptoms[id].label`, so `CheckIn` takes `content` (or the catalogue) as a prop.
+- **No hero on these screens:** the hero moves to today's page, as in the concept.
 
-**Step 1: Failing tests** (use `renderWithStore(day, ui, opts)` with `symptomsByDay` for day 3):
+**Step 1: Failing tests** (use `renderWithStore(day, ui, opts)` with `symptomsByDay` for day 1):
 
 ```ts
-it('asks how she is feeling overall, with the five labels', () => {
-  expect(screen.getByText('How are you feeling overall?')).toBeTruthy();
-  for (const l of ['Good', 'Pretty good', 'Okay', 'Pretty hard', 'Hard']) expect(screen.getByLabelText(l)).toBeTruthy();
-  expect(screen.queryByText(/today feel/i)).toBeNull();
-});
-it('choosing a feeling moves to the first symptom with the carry-forward pill', () => {
-  fireEvent.press(screen.getByLabelText('Okay'));
+it('opens on the first symptom, with no feeling question and no faces', () => {
   expect(screen.getByText('Cramping today?')).toBeTruthy();
-  expect(screen.getByText('✓ Feeling: okay')).toBeTruthy();
-  expect(screen.getByText("noticeable, doesn't get in the way")).toBeTruthy();
+  expect(screen.getByText('DAY 1 · MORNING CHECK-IN · 1 OF 4')).toBeTruthy();
+  expect(screen.queryByText(/feeling overall|today feel/i)).toBeNull();
+  for (const l of ['None', 'Mild', 'Moderate', 'Severe']) expect(screen.getByText(l)).toBeTruthy();
+});
+it('answering moves to the next symptom with the carry-forward pill', () => {
+  fireEvent.press(screen.getByText('Moderate'));
+  expect(screen.getByText('Fever or chills today?')).toBeTruthy();
+  expect(screen.getByText('✓ Cramping: moderate')).toBeTruthy();
 });
 it('rating the last symptom (or skipping it) leaves the check-in', () => { /* press through; assert store phase === 'page' */ });
-it('progress dots count feeling + symptoms', () => { /* 1 dot-on + n dots */ });
+it('progress dots count the symptoms', () => { /* 1 dot-on + 3 dots on day 1 */ });
 ```
 
 **Step 2:** `npx jest --selectProjects ui-rn CheckIn`. Expected: FAIL.
-**Step 3:** Implement. Tailwind/tokens only; `FaceGlyph` sizes are numbers.
+**Step 3:** Implement. Tailwind and tokens only.
 **Step 4:** Expected: PASS.
-**Step 5: Commit:** `feat(ui): one-at-a-time check-in screens`
+**Step 5: Commit:** `feat(ui): one-symptom-per-screen check-in`
 
 ---
 
-## Task 7: History chart with halo + tap for details
+## Task 7: History chart + tap for details
+
+**Pick the chart form first (D7).** A and B share everything except the mark.
 
 **Files:**
 - Create: `packages/ui/src/daybook/HistoryChart.tsx`
 - Test: `packages/ui/src/daybook/HistoryChart.rn.test.tsx`
 
-**Spec (`checkin-chart-symptom-cue.html`, option 1):**
-- **Card:** white, `rounded-[16px]`, line border, title `How you've felt` (serif italic, muted).
+**Spec (`checkin-symptoms-only.html`, day 3):**
+- **Card:** white, `rounded-[16px]`, line border, title `Your symptoms so far` (serif italic, muted).
 - **Columns:** one per day from `historyDays(answers, today)`, evenly spaced, with labels `DAY n` and `TODAY` (pine) below.
-- **Placement:** each face sits at `y = 24 + feeling * 19` within a 138px plot (Good at the top).
-- **Line:** a 2px `#cbbfb0` polyline (token `line-strong`; add it to `tokens.js` if missing) joins the faces in an absolutely positioned `Svg` behind the face buttons.
-- **Halo:** a `Circle` behind each face, r = `15 + 2.2 * min(symptomLoad, 12)`, clay fill at 13% opacity. No halo when the load is 0.
-- **Face buttons:** each face is a `Pressable` (`FaceGlyph` 30 on a white disc), with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: {FACE_LABEL}. Show details"`.
-  - Absolute `top`/`left` come from the computed geometry as an inline `style`. That's technically necessary (a dynamic value), so add the justifying comment, as MedRailSheet does.
-- **Selection:** a 2px pine ring on the selected face. Today is selected on mount.
+- **Height:** each day's height is `min(symptomLoad, MAX_LOAD) / MAX_LOAD` of the plot height. No axis, gridlines, numbers or key.
+- **Mark:**
+  - **A, line:** a clay dot (r 7, 2px white ring) at that height. The dots are joined by a 2px `#cbbfb0` polyline (token `line-strong`; add it to `tokens.js` if missing), with a faint baseline. The line and dots go in an `Svg`.
+  - **B, bars:** a 32px-wide rounded bar (rx 5, `#dfa286`, which goes in tokens as `clay-bar`) rising from a baseline. A zero-load day shows a 3px stub, so it still has something to tap.
+- **Tapping:** each day is a `Pressable` over its column, with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: show answers"`.
+  - Absolute `top`/`left` (and the bar height) come from computed geometry as an inline `style`. That's technically necessary (a dynamic value), so add the justifying comment, as MedRailSheet does.
+- **Selection:** a 2px pine ring (A) or outline (B) on the selected day. Today is selected on mount.
 - **Details below the chart:**
-  - **Header:** `TODAY`/`DAY n` (pine, 10px bold) with the feeling label (serif italic).
-  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each shows the catalogue label and `SEVERITY[level].label`, or `Skipped` (muted). None and Skipped are muted; Mild and up are ink semibold.
+  - **Header:** `TODAY`/`DAY n` (pine, 10px bold).
+  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each shows the catalogue label and `SEVERITY[level].label`, or `Skipped`. None and Skipped are muted; Mild and up are ink semibold.
   - **Change link:** only today's panel has `change today's answers →`, which calls `reopenCheckin`.
-- **Screen readers:** an `accessibilityLabel` on the card summarising every day, e.g. "Your check-ins: day 1 okay, day 2 pretty good, today pretty hard".
+- **Screen readers:** an `accessibilityLabel` on the card lists each day's reported symptoms, e.g. "Your symptoms: day 1 moderate cramping, severe nausea; day 2 …; today severe cramping, mild fever or chills, severe tiredness". A day with nothing reported reads "nothing reported".
 
 **Step 1: Failing tests:**
 
 ```ts
 const answers = {
-  1: { feeling: 2, symptoms: { cramping: 2, fever: 0, nausea: 3, tiredness: null } },
-  2: { feeling: 1, symptoms: { cramping: 1, fever: 1, nausea: 0, tiredness: 2 } },
-  3: { feeling: 3, symptoms: { cramping: 3, fever: 1, nausea: null, tiredness: 3 } }
+  1: { symptoms: { cramping: 2, fever: 0, nausea: 3, tiredness: null } },
+  2: { symptoms: { cramping: 1, fever: 1, nausea: 0, tiredness: 2 } },
+  3: { symptoms: { cramping: 3, fever: 1, nausea: null, tiredness: 3 } }
 };
-it('shows one face per answered day, today selected with its answers', () => {
-  expect(screen.getByLabelText('Day 1: Okay. Show details')).toBeTruthy();
-  expect(screen.getByLabelText('Today: Pretty hard. Show details')).toBeTruthy();
+it('shows one tappable day per answered day, today selected with its answers', () => {
+  expect(screen.getByLabelText('Day 1: show answers')).toBeTruthy();
+  expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
   expect(screen.getByText('Skipped')).toBeTruthy();            // today's nausea
   expect(screen.getByText("change today's answers →")).toBeTruthy();
 });
-it('tapping an earlier face shows that day, without a change link', () => {
-  fireEvent.press(screen.getByLabelText('Day 2: Pretty good. Show details'));
+it('tapping an earlier day shows that day, without a change link', () => {
+  fireEvent.press(screen.getByLabelText('Day 2: show answers'));
   expect(screen.getByText('DAY 2')).toBeTruthy();
   expect(screen.queryByText("change today's answers →")).toBeNull();
 });
-it('has a spoken summary of every day', () => {
-  expect(screen.getByLabelText(/Your check-ins: day 1 okay, day 2 pretty good, today pretty hard/)).toBeTruthy();
+it('has a spoken summary of what she reported each day', () => {
+  expect(screen.getByLabelText(/Your symptoms: day 1 moderate cramping, severe nausea/)).toBeTruthy();
 });
-it('halo radius grows with load', () => { /* query halo circles by testID "halo-{day}", compare r props */ });
+it('height grows with load and no faces are drawn', () => { /* compare mark geometry by testID "mark-{day}" */ });
 ```
 
 **Step 2:** `npx jest --selectProjects ui-rn HistoryChart`. Expected: FAIL.
 **Step 3:** Implement. Pure geometry lives in small functions in the same file (or `derive.ts`) so it's testable without the renderer.
 **Step 4:** Expected: PASS.
-**Step 5: Commit:** `feat(ui): check-in history chart with halo and day details`
+**Step 5: Commit:** `feat(ui): symptom history chart with day details`
 
 ---
 
@@ -507,9 +470,10 @@ it('halo radius grows with load', () => { /* query halo circles by testID "halo-
 - Delete: `packages/ui/src/daybook/NotedView.tsx`, `packages/ui/src/daybook/NotedView.rn.test.tsx`
 - Test: `packages/ui/src/daybook/TodayPage.rn.test.tsx`, `packages/ui/src/daybook/daybook.rn.test.tsx`
 
-**Spec (2b screen 4 and the day-3 chart page):**
+**Spec (`checkin-symptoms-only.html` screen 3 and the day-3 page):**
 - **Top of the page:** `HeroBlock`, then:
-  - **Fewer than 2 history days** → `AnswersCard`: rows `Feeling · okay`, then each symptom `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). The range text appears only when the day has a `usual`.
+  - **Fewer than 2 history days** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
+  - **No answers at all** (a day without `checkin`, D5) → no card.
   - **Otherwise** → `HistoryChart`.
 - **Range flags:** for each `outsideRange` item, one clay-soft line: **`{Severity} {label lowercased} is outside the usual range for day {n}.`** `What your clinic says →`. When the item has an `interpreter`, tapping opens `openSheet('interpreter', { key, origin: 'feel' })`; without one, show the sentence alone with no link.
 - **Remove:** the face receipt and the note receipt. The four chapters below stay unchanged.
@@ -523,7 +487,7 @@ it('halo radius grows with load', () => { /* query halo circles by testID "halo-
 ```ts
 // TodayPage
 it('day 1 (no history) shows the answers card with range text', () => { /* "moderate · usual for day 1" */ });
-it('with two or more answered days shows the chart instead of the card', () => { /* "How you've felt" present, card absent */ });
+it('with two or more answered days shows the chart instead of the card', () => { /* "Your symptoms so far" present, card absent */ });
 it('an answer outside the range adds one flag that opens its interpreter', () => {
   // day 3, cramping 3 → "Severe cramping is outside the usual range for day 3."
   fireEvent.press(screen.getByLabelText(/What your clinic says/));
@@ -531,10 +495,10 @@ it('an answer outside the range adds one flag that opens its interpreter', () =>
 });
 it('no flag and no range text when the day has no usual ranges', () => { /* fixture without usual */ });
 // daybook shell
-it('check-in walks feeling → symptoms → today page with no "Anything to note" step', () => { ... });
+it('check-in walks the symptoms → today page with no feeling question and no "Anything to note" step', () => { ... });
 ```
 
-Update the existing `daybook.rn.test.tsx` flows that press a face and expect the noted view: they now press a feeling, then `Skip` through the symptoms, and expect today's page.
+Update the existing `daybook.rn.test.tsx` flows that press a face and expect the noted view: they now `Skip` through the symptoms and expect today's page. Then run **Task 3** (remove the faces).
 
 **Step 2:** `npx jest --selectProjects ui-rn`. Expected: FAIL.
 **Step 3:** Implement and delete the NotedView files with `git rm`.
@@ -551,12 +515,12 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 - Modify: `docs/daybook-prototype-one-pager.md` (the check-in section)
 
 **Steps:**
-1. **demo-pae test:** it has no `checkin`, so after choosing a feeling it must land straight on the page (D5). Update its flow test to press `Okay` and assert the page renders with the answers card showing only `Feeling · okay`. Run it: it FAILS before the update and PASSES after.
-2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 okay with cramping 2, fever 0, nausea 3, tiredness skipped; day 2 pretty good with cramping 1, fever 1, nausea 0, tiredness 2).
+1. **demo-pae test:** it has no `checkin`, so each day opens straight on today's page with no answers card (D5). Update its flow test to assert that, with no faces or check-in screens. Run it: it FAILS before the update and PASSES after.
+2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 cramping 2, fever 0, nausea 3, tiredness skipped; day 2 cramping 1, fever 1, nausea 0, tiredness 2).
    - The day switcher jumping to day 3 then shows a 3-point chart once she checks in.
    - Add a comment that the seed is demo-only.
    - Seeding a day 2 that has no content is fine: labels come from the catalogue (D4).
-3. **One-pager:** replace the description of the face plus "Anything to note today?" step with the new flow, and note that the ranges are placeholders pending clinic sign-off.
+3. **One-pager:** replace the description of the face plus "Anything to note today?" step with the symptoms-only flow, and note that the ranges are placeholders pending clinic sign-off.
 4. **Commit:** `feat(app): seed demo check-in history; docs for the new check-in`
 
 ---
@@ -566,11 +530,11 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 1. `npm test` (all three projects), `npm run typecheck` and `npm run build`. All must pass.
 2. Make sure Metro is running on 8081 (`lsof -i :8081`; reuse it if it is), then relaunch: `xcrun simctl terminate booted com.mevans212.app; xcrun simctl launch booted com.mevans212.app`.
 3. **Walk:**
-   - Onboarding → day 1 check-in: the feeling screen, 4 symptom screens, then today's page with the answers card.
-   - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 faces and halos, a flag line that opens the "Cramping more" interpreter, and tapping the day 1 face swaps the details.
-4. Check against the design files that every screen fills the phone with no clipped text at the 5-row feeling layout on the smallest simulator (iPhone SE).
+   - Onboarding → day 1 check-in: 4 symptom screens (no feeling question, no faces), then today's page with the answers card.
+   - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
+4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.
-6. Open a PR from `feat/checkin-rating`. Its description must call out D1 (note step removed) and D2 (placeholder ranges).
+6. Open a PR from `feat/checkin-rating`. Its description must call out D0 (no feeling question or faces), D1 (note step removed) and D2 (placeholder ranges).
 
 ---
 

@@ -101,7 +101,7 @@ describe('sheet system', () => {
 
     expect(screen.getByText(cancant.title)).toBeTruthy();
     expect(screen.getByText(cancant.back)).toBeTruthy();
-    expect(screen.getByText('Baths, pools & hot tubs')).toBeTruthy();
+    expect(screen.getByText('Baths, pools, saunas & hot tubs')).toBeTruthy();
     expect(screen.getByText('Tampons (pads until then)')).toBeTruthy();
     expect(screen.getAllByText('4 days — Feb 26')).toHaveLength(2);
     expect(screen.getByText(cancant.footnote)).toBeTruthy();

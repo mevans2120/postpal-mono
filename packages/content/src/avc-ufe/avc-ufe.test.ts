@@ -32,7 +32,7 @@ describe('AVC/UFE content instance', () => {
   });
   it('decoded HTML entities into literal characters', () => {
     expect(getDay(avcUfe, 3).notYet).toContain('lifting >10 lb');
-    expect(getDay(avcUfe, 10).cancant!.notYet[0][0]).toContain('&');  // "Baths, pools & hot tubs"
+    expect(getDay(avcUfe, 10).cancant!.notYet[0][0]).toContain('&');  // "Baths, pools, saunas & hot tubs"
   });
   it('ships an onboarding block for the pilot clinic', () => {
     expect(avcUfe.onboarding?.details.eyebrow).toBe('YOUR DETAILS');

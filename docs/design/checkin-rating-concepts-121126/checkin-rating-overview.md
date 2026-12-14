@@ -59,7 +59,7 @@ Agreed with Jay: no overall-feeling question and no faces. The check-in asks onl
 - **Stacked bars, muted (chosen):** `checkin-chart-stacked-final.html` keeps the muted per-symptom colours, drops the labels in the chart and the box around today. The day in front (today by default, or a tapped day) is in full colour; other days are softened.
 
 ## Days 6–20 (thinking, not in the build plan yet)
-Storyboard: `checkin-later-days.html` (day 10, day 20 with charts A and B, and a day-20 call for passed tissue).
+Storyboard: `checkin-later-days.html` (day 10; day 20 asking first whether the period has started, then how heavy, with charts A and B; a day-20 call for passed tissue; day 24 handing off to the existing Cycle 1 check-in; and skipped days as empty slots).
 Content exists for days 1, 3, 5, 10 and 20 only. The build plan gives days 10 and 20 a check-in (day 10: cramping, tiredness, discharge; day 20: cramping, discharge), but the storyboards stop at day 5.
 
 1. **Which days ask.** Each content day's questions carry forward until the next content day: day 5's on days 5–9, day 10's on 10–19, day 20's from 20. She is asked every morning she opens the app, but the list shrinks, so a day-14 check-in is three taps.

@@ -55,3 +55,4 @@ Agreed with Jay: no overall-feeling question and no faces. The check-in asks onl
 ## Flows over five days (Dec 14, 2026)
 `checkin-flows.html` shows the symptoms-only check-in over days 1–5 for two patients: a happy path that stays inside the usual range, and a call-the-clinic path with a lump at the puncture site on day 2 (a call trigger in AVC's UAE packet). A toggle switches every chart between bars and dots on a line, and frame 2d proposes a "Call Carrie, PA-C" button. Days 2 and 4, and every range, are placeholders.
 - **Stacked bars:** `checkin-chart-stacked.html` shows Flow 2 day 5 as stacked bars: A (a validated colour per symptom, with a legend), A2 (tap a symptom to follow it across days), and B (one colour, blocks split by gaps).
+- **Stacked bars, calm:** `checkin-chart-stacked-calm.html` drops the seven colours. Today's blocks are labelled beside the bar; C uses two alternating clay tones, and D uses neutral blocks where a tapped symptom turns clay.

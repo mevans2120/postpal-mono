@@ -26,6 +26,8 @@
 | D4 | **Symptom labels come from a procedure-level catalogue** (`content.symptoms`), not from each day. | A past day (e.g. a seeded day 2 with no content) still needs labels in the tap-for-details list. |
 | D5 | **A day without `checkin` has nothing to ask, so it opens straight on today's page** (demo-pae), with no answers card. | Keeps the "second procedure with zero UI changes" guarantee. |
 | D6 | **The chart appears once she has answered 2 or more days up to today, and shows the last 5.** A day counts as answered once any symptom has been answered or skipped. Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
+| D8 | **Some symptoms have their own answers instead of None–Severe.** The puncture site asks *what she sees*: `Looks fine` / `A bruise` / `Swelling or a lump` / `Bleeding or oozing`. An answer can be marked `call`, which puts a **"call your clinic today"** line on today's page with the clinic's own instruction. | AVC's UFE packet (`care-tracker-monorepo/docs/beta-test-dr-constantino/procedureinformationavc/UAE.pdf` p.1): check the site for swelling or bleeding; call if "a ball builds up under the skin" or for "light bleeding/oozing". A bruise is expected (our day-1 copy). Severity doesn't describe that. |
+| D9 | **Added from the packet:** the puncture site (days 1–3, D8) and constipation (days 2–5, None–Severe; packet p.3: the pain medicines cause it). | Both come from the clinic's own discharge instructions, not invented. |
 | D7 | **Chart form: A (dots on a line) or B (bars).** Each day's height is its load: the levels she reported added up (None 0 → Severe 3; skipped counts as 0), capped at 12. Task 7 is written for both; pick one before starting it. | The two concepts differ only in the mark. |
 
 Copy rules carried in: state facts, never how she feels; feedback names the range ("usual for day 3"), never a verdict; no "improving". The chart title is `Your symptoms so far`.
@@ -79,6 +81,14 @@ describe('check-in symptoms', () => {
     expect(() => ProcedureContentSchema.parse(proc)).toThrow(/unknown symptom "fever"/);
   });
 
+  it('a choice symptom: call options need a note, and it may not have a usual range', () => {
+    const site = { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true }] };
+    expect(() => ProcedureContentSchema.parse({ meta: baseMeta, symptoms: { site }, days: { 1: baseDay } })).toThrow(/needs the clinic's note/);
+    const ok = { ...site, options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'Call today.' }] };
+    const day = { ...baseDay, checkin: { symptoms: [{ id: 'site', usual: [0, 1] }] } };
+    expect(() => ProcedureContentSchema.parse({ meta: baseMeta, symptoms: { site: ok }, days: { 1: day } })).toThrow(/can't have a usual range/);
+  });
+
   it('a procedure with no symptoms and no checkin still parses (demo-pae)', () => {
     expect(() => ProcedureContentSchema.parse({ meta: baseMeta, days: { 1: baseDay } })).not.toThrow();
   });
@@ -96,7 +106,11 @@ describe('check-in symptoms', () => {
 export const SEVERITY_COUNT = 4;
 const Level = z.number().int().min(0).max(SEVERITY_COUNT - 1);
 
-export const SymptomSchema = z.object({ label: z.string() });
+/** An answer of a choice symptom (D8). `call` = her clinic asks her to call today; `note` is the clinic's instruction. */
+export const SymptomOptionSchema = z.object({ label: z.string(), call: z.boolean().optional(), note: CopyString.optional() })
+  .refine((o) => !o.call || o.note, { message: 'a call option needs the clinic\'s note' });
+/** No `options` = the None..Severe scale. With `options`, answers are option indexes (0 = the "fine" answer). */
+export const SymptomSchema = z.object({ label: z.string(), options: z.array(SymptomOptionSchema).min(2).max(6).optional() });
 
 export const CheckinSymptomSchema = z.object({
   id: z.string(),
@@ -121,7 +135,7 @@ for (const s of day.checkin?.symptoms ?? []) {
 }
 ```
 
-On `ProcedureContentSchema`, add `symptoms: z.record(z.string(), SymptomSchema).optional()` and a `superRefine` that reports `unknown symptom "<id>" on day <n>` for any day symptom not in `symptoms`. Export the types `Symptom`, `CheckinSymptom` and `Checkin`.
+On `ProcedureContentSchema`, add `symptoms: z.record(z.string(), SymptomSchema).optional()` and a `superRefine` that reports `unknown symptom "<id>" on day <n>` for any day symptom not in `symptoms`, and `symptom "<id>" has its own answers, so it can't have a usual range` when a choice symptom has `usual` (choice symptoms flag through `call` instead). Export the types `Symptom`, `CheckinSymptom` and `Checkin`.
 
 **Step 4: Run:** `npx jest --selectProjects content`. Expected: all PASS.
 
@@ -138,13 +152,26 @@ On `ProcedureContentSchema`, add `symptoms: z.record(z.string(), SymptomSchema).
 
 **Content** (the ids, labels and interpreter keys are real, and every `usual` is a PLACEHOLDER):
 
-Catalogue: `cramping: Cramping`, `fever: Fever or chills`, `nausea: Nausea`, `tiredness: Tiredness`, `discharge: Discharge`.
+Catalogue: `cramping: Cramping`, `fever: Fever or chills`, `nausea: Nausea`, `tiredness: Tiredness`, `discharge: Discharge`, `constipation: Constipation`, and the choice symptom `site` (D8), worded from the clinic's packet (UAE.pdf p.1):
+
+```ts
+site: { label: 'Puncture site', options: [
+  { label: 'Looks fine' },
+  { label: 'A bruise' },
+  { label: 'Swelling or a lump', call: true,
+    note: 'Your clinic asks you to call if a lump builds up under the skin at or near the puncture site.' },
+  { label: 'Bleeding or oozing', call: true,
+    note: 'Lie down and have someone press on the site for 20 minutes. Your clinic asks you to call about any bleeding or oozing, and to call 911 if it is heavy and won\'t stop.' }
+] }
+```
+
+The `note` wording is ours, paraphrasing the packet; show it to the clinic with the ranges.
 
 | Day | Symptom → usual (interpreter) |
 |---|---|
-| 1 | cramping [2,3] (`Cramping is intense`) · fever [0,1] (`Fever or chills`) · nausea [0,2] (`Nausea`) · tiredness [1,3] |
-| 3 | cramping [1,2] (`Cramping more`) · fever [0,1] (`Still feverish`) · nausea [0,1] · tiredness [1,3] (`Tired all day`) |
-| 5 | cramping [0,2] (`Cramping more`) · fever [0,0] (`Warm / feverish`) · tiredness [1,2] · discharge [0,2] (`Discharge changed`) |
+| 1 | cramping [2,3] (`Cramping is intense`) · fever [0,1] (`Fever or chills`) · nausea [0,2] (`Nausea`) · tiredness [1,3] · site |
+| 3 | cramping [1,2] (`Cramping more`) · fever [0,1] (`Still feverish`) · nausea [0,1] · tiredness [1,3] (`Tired all day`) · site · constipation [0,2] |
+| 5 | cramping [0,2] (`Cramping more`) · fever [0,0] (`Warm / feverish`) · tiredness [1,2] · discharge [0,2] (`Discharge changed`) · constipation [0,2] |
 | 10 | cramping [0,1] (`Cramping twinges`) · tiredness [0,2] (`Still exhausted`) · discharge [0,2] (`Brown discharge`) |
 | 20 | cramping [0,1] · discharge [0,1] (`Discharge still here`) |
 
@@ -157,6 +184,10 @@ Each day file gets, for example:
     ...
   ] },
 ```
+
+**Question count:** days 1 and 3 become 5 and 6 questions. Note it in the PR, because it's the first thing to trim if the walk-through in Task 10 feels long (nausea from day 3 is the obvious candidate).
+
+The clinic's packet also gives a pain goal of "less than 5 (1–10 scale)". Add it to the open questions as the basis for cramping's real usual range.
 
 Copy the interpreter keys **exactly** from each day's `interpreters` (including `Warm / feverish` and the en dash in day 20's keys). The schema from Task 1 rejects any mismatch.
 
@@ -225,6 +256,18 @@ it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
   expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside
   expect(rangeStatus(2, undefined)).toBeNull();
 });
+it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
+  const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] } };
+  expect(symptomLoad(a({ site: 0 }), cat)).toBe(0);
+  expect(symptomLoad(a({ site: 1 }), cat)).toBe(1);
+  expect(symptomLoad(a({ site: 2, cramping: 2 }), cat)).toBe(5);
+});
+it('callFlags lists answers her clinic asks her to call about', () => {
+  const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'Call.' }] } };
+  const day = { checkin: { symptoms: [{ id: 'site' }] } };
+  expect(callFlags(day as never, cat, a({ site: 1 }))).toEqual([{ id: 'site', option: 'Swelling or a lump', note: 'Call.' }]);
+  expect(callFlags(day as never, cat, a({ site: 0 }))).toEqual([]);
+});
 it('symptomLoad adds levels; skipped counts as nothing', () => {
   expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
   expect(symptomLoad(a({}))).toBe(0);
@@ -257,8 +300,23 @@ export const rangeStatus = (level: number, usual?: readonly [number, number]): R
   usual ? (level >= usual[0] && level <= usual[1] ? 'usual' : 'outside') : null;
 
 export const MAX_LOAD = 12;  // chart cap
-export const symptomLoad = (ans: DayAnswers): number =>
-  Object.values(ans.symptoms).reduce<number>((n, v) => n + (v ?? 0), 0);
+/** Choice symptoms (D8): first answer 0, a `call` answer 3, any other answer 1. Scale symptoms: their level. */
+export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom> = {}): number {
+  return Object.entries(ans.symptoms).reduce<number>((n, [id, v]) => {
+    if (v == null) return n;
+    const opts = catalogue[id]?.options;
+    return n + (opts ? (v === 0 ? 0 : opts[v]?.call ? 3 : 1) : v);
+  }, 0);
+}
+
+export interface CallItem { id: string; option: string; note: string }
+export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<string, Symptom>, ans: DayAnswers): CallItem[] {
+  return (day.checkin?.symptoms ?? []).flatMap((s) => {
+    const v = ans.symptoms[s.id];
+    const opt = v == null ? undefined : catalogue[s.id]?.options?.[v];
+    return opt?.call ? [{ id: s.id, option: opt.label, note: opt.note! }] : [];
+  });
+}
 
 export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
   Object.keys(answers).map(Number)
@@ -374,6 +432,7 @@ Keep the existing escalate, switchDay, logDose and onboarding tests, and drop an
 - **Eyebrow:** `{day.eyebrow} · {step+1} OF {n}` ("DAY 1 · MORNING CHECK-IN · 1 OF 4").
 - **Carry-forward pill** (from step 2 on): a pine-soft pill for the previous answer, e.g. `✓ Cramping: moderate` or `✓ Cramping: skipped`. The range check is not shown here; it appears on today's page (avoids anchoring).
 - **Question:** `{label} today?` (serif, `text-[26px] leading-[34px]`, `accessibilityRole="header"`), sub `Pick the closest, or skip.`
+- **Choice symptoms (D8):** the same screen, but the answers are the symptom's own `options` (labels only, no descriptions), e.g. "Puncture site today?" → Looks fine / A bruise / Swelling or a lump / Bleeding or oozing. The answer stored is the option index.
 - **Answers:** four full-width answers that share the remaining height (`flex-1` each, max ~110px). `SEVERITY[i].label` sits on the left and `SEVERITY[i].description` on the right in muted 11.5px, with `accessibilityState={{ selected }}`. A previously chosen level is preselected with a pine border.
 - **Skip:** a `Skip` text button (`accessibilityRole="button"`).
 - **Progress:** `ProgressDots count={n} current={step}` at the bottom.
@@ -396,6 +455,12 @@ it('answering moves to the next symptom with the carry-forward pill', () => {
   expect(screen.getByText('✓ Cramping: moderate')).toBeTruthy();
 });
 it('rating the last symptom (or skipping it) leaves the check-in', () => { /* press through; assert store phase === 'page' */ });
+it('a choice symptom shows its own answers', () => {
+  // step to the puncture site
+  expect(screen.getByText('Puncture site today?')).toBeTruthy();
+  for (const l of ['Looks fine', 'A bruise', 'Swelling or a lump', 'Bleeding or oozing']) expect(screen.getByText(l)).toBeTruthy();
+  expect(screen.queryByText('Severe')).toBeNull();
+});
 it('progress dots count the symptoms', () => { /* 1 dot-on + 3 dots on day 1 */ });
 ```
 
@@ -417,7 +482,7 @@ it('progress dots count the symptoms', () => { /* 1 dot-on + 3 dots on day 1 */ 
 **Spec (`checkin-symptoms-only.html`, day 3):**
 - **Card:** white, `rounded-[16px]`, line border, title `Your symptoms so far` (serif italic, muted).
 - **Columns:** one per day from `historyDays(answers, today)`, evenly spaced, with labels `DAY n` and `TODAY` (pine) below.
-- **Height:** each day's height is `min(symptomLoad, MAX_LOAD) / MAX_LOAD` of the plot height. No axis, gridlines, numbers or key.
+- **Height:** each day's height is `min(symptomLoad(ans, content.symptoms), MAX_LOAD) / MAX_LOAD` of the plot height. No axis, gridlines, numbers or key.
 - **Mark:**
   - **A, line:** a clay dot (r 7, 2px white ring) at that height. The dots are joined by a 2px `#cbbfb0` polyline (token `line-strong`; add it to `tokens.js` if missing), with a faint baseline. The line and dots go in an `Svg`.
   - **B, bars:** a 32px-wide rounded bar (rx 5, `#dfa286`, which goes in tokens as `clay-bar`) rising from a baseline. A zero-load day shows a 3px stub, so it still has something to tap.
@@ -426,7 +491,7 @@ it('progress dots count the symptoms', () => { /* 1 dot-on + 3 dots on day 1 */ 
 - **Selection:** a 2px pine ring (A) or outline (B) on the selected day. Today is selected on mount.
 - **Details below the chart:**
   - **Header:** `TODAY`/`DAY n` (pine, 10px bold).
-  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each shows the catalogue label and `SEVERITY[level].label`, or `Skipped`. None and Skipped are muted; Mild and up are ink semibold.
+  - **Rows:** one per symptom in that day's answers, in `symptomsByDay` order, falling back to insertion order. Each shows the catalogue label and `SEVERITY[level].label` (or, for a choice symptom, its option label), or `Skipped`. A `call` answer is shown in clay-deep. None and Skipped are muted; Mild and up are ink semibold.
   - **Change link:** only today's panel has `change today's answers →`, which calls `reopenCheckin`.
 - **Screen readers:** an `accessibilityLabel` on the card lists each day's reported symptoms, e.g. "Your symptoms: day 1 moderate cramping, severe nausea; day 2 …; today severe cramping, mild fever or chills, severe tiredness". A day with nothing reported reads "nothing reported".
 
@@ -475,6 +540,8 @@ it('height grows with load and no faces are drawn', () => { /* compare mark geom
   - **Fewer than 2 history days** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
   - **No answers at all** (a day without `checkin`, D5) → no card.
   - **Otherwise** → `HistoryChart`.
+- **Call flags (D8), first and above any range flags:** for each `callFlags` item, one clay-soft line headed **`{Option} at the {label lowercased}.`** (e.g. "Swelling or a lump at the puncture site."), then the option's `note`, then `Call {meta.contactName} today.` No phone button (deviation #3 still holds; the storyboard mockup asks whether to change that).
+  - **Answers card:** a call answer reads e.g. `swelling or a lump · call your clinic` in clay-deep.
 - **Range flags:** for each `outsideRange` item, one clay-soft line: **`{Severity} {label lowercased} is outside the usual range for day {n}.`** `What your clinic says →`. When the item has an `interpreter`, tapping opens `openSheet('interpreter', { key, origin: 'feel' })`; without one, show the sentence alone with no link.
 - **Remove:** the face receipt and the note receipt. The four chapters below stay unchanged.
 - **Daybook:**
@@ -494,6 +561,12 @@ it('an answer outside the range adds one flag that opens its interpreter', () =>
   expect(store.getState().sheet?.payload?.key).toBe('Cramping more');
 });
 it('no flag and no range text when the day has no usual ranges', () => { /* fixture without usual */ });
+it('a lump at the puncture site shows the call line with the clinic note, above range flags', () => {
+  // day 1, site = 2
+  expect(screen.getByText(/Swelling or a lump at the puncture site\./)).toBeTruthy();
+  expect(screen.getByText(/lump builds up under the skin/)).toBeTruthy();
+  expect(screen.getByText(/Call Carrie, PA-C today\./)).toBeTruthy();
+});
 // daybook shell
 it('check-in walks the symptoms → today page with no feeling question and no "Anything to note" step', () => { ... });
 ```
@@ -516,7 +589,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 
 **Steps:**
 1. **demo-pae test:** it has no `checkin`, so each day opens straight on today's page with no answers card (D5). Update its flow test to assert that, with no faces or check-in screens. Run it: it FAILS before the update and PASSES after.
-2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 cramping 2, fever 0, nausea 3, tiredness skipped; day 2 cramping 1, fever 1, nausea 0, tiredness 2).
+2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 cramping 2, fever 0, nausea 3, tiredness skipped, site 1 (a bruise); day 2 cramping 1, fever 1, nausea 0, tiredness 2, site 1, constipation 1).
    - The day switcher jumping to day 3 then shows a 3-point chart once she checks in.
    - Add a comment that the seed is demo-only.
    - Seeding a day 2 that has no content is fine: labels come from the catalogue (D4).
@@ -530,7 +603,8 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 1. `npm test` (all three projects), `npm run typecheck` and `npm run build`. All must pass.
 2. Make sure Metro is running on 8081 (`lsof -i :8081`; reuse it if it is), then relaunch: `xcrun simctl terminate booted com.mevans212.app; xcrun simctl launch booted com.mevans212.app`.
 3. **Walk:**
-   - Onboarding → day 1 check-in: 4 symptom screens (no feeling question, no faces), then today's page with the answers card.
+   - Onboarding → day 1 check-in: 5 symptom screens (no feeling question, no faces; the 5th is the puncture site with its own answers), then today's page with the answers card.
+   - Re-check in on day 1 with "Swelling or a lump": the call line appears above everything else, with the clinic's note.
    - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
 4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.
@@ -540,6 +614,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 
 ## Open questions (do not block the build)
 
-- **Real usual ranges per symptom per day**, from the clinic, to replace the placeholders in Task 2.
+- **Real usual ranges per symptom per day**, from the clinic, to replace the placeholders in Task 2. The packet's pain goal ("less than 5 on a 1–10 scale") is the place to start for cramping.
+- **The clinic's sign-off on the puncture-site wording** (D8 notes), and on whether a cool, numb or discoloured leg (a call trigger in the packet) should be its own question.
 - Whether Carrie's record (the clinic side) receives the answers. Out of scope here; the store shape (`answers`) is what it would read.
 - Whether the free-text note (D1) is missed enough to come back, for example as a "Something else to tell your clinic?" line after the last symptom.

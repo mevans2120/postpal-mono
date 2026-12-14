@@ -51,3 +51,6 @@ Concept 2 with three changes from feedback:
 
 ## Revised decision (Dec 14, 2026): symptoms only
 Agreed with Jay: no overall-feeling question and no faces. The check-in asks only about the day's likely symptoms (`checkin-symptoms-only.html`). From day 2 the chart shows how much she reported each day, with a tap for each day's answers. Chart form is still open: A, dots on a line, or B, bars. This replaces the feeling step and the faces-with-halo chart above.
+
+## Flows over five days (Dec 14, 2026)
+`checkin-flows.html` shows the symptoms-only check-in over days 1–5 for two patients: a happy path that stays inside the usual range, and a call-the-clinic path with a lump at the puncture site on day 2 (a call trigger in AVC's UAE packet). A toggle switches every chart between bars and dots on a line, and frame 2d proposes a "Call Carrie, PA-C" button. Days 2 and 4, and every range, are placeholders.

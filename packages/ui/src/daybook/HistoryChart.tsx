@@ -241,10 +241,8 @@ export function HistoryChart({ content }: HistoryChartProps) {
                   accessibilityLabel={`${label}: follow across days`}
                   accessibilityState={{ selected: on }}
                   onPress={() => setFollowed((f) => (f === id ? null : id))}
-                  // The row is ~32pt tall; the slop takes the touch target to 44pt without moving the rows.
-                  hitSlop={{ top: 6, bottom: 6 }}
                   className={cn(
-                    'flex-row items-center justify-between py-[7px]',
+                    'min-h-11 flex-row items-center justify-between py-[7px]',
                     i < rows.length - 1 && 'border-b border-line'
                   )}
                 >

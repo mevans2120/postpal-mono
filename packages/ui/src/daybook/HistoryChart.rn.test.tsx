@@ -1,7 +1,7 @@
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe } from '@postpal/content';
 import { colors } from '../../tokens';
-import { MIN_CHART_UNITS, symptomsByDayFrom } from '../derive';
+import { MIN_CHART_UNITS, symptomLoad, symptomsByDayFrom } from '../derive';
 import type { DayAnswers } from '../store';
 import { renderWithStore } from '../test-utils';
 import { HistoryChart, stackBlocks, chartUnit, PLOT_HEIGHT, BASELINE } from './HistoryChart';
@@ -171,6 +171,9 @@ describe('HistoryChart', () => {
     const call = screen.getByTestId('block-2-site').props;
     expect(call.x).toBe(0.75);
     expect(call.width).toBe(30 - 1.5);
+    const plain = stackBlocks([{ id: 'site', units: 3, call: true }], chartUnit(Math.max(symptomLoad(answers[1], avcUfe.symptoms!), 3)))[0];
+    expect(call.y).toBeCloseTo(plain.y + 0.75);
+    expect(call.height).toBeCloseTo(plain.height - 1.5);
   });
 });
 

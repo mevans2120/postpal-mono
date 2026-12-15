@@ -55,7 +55,7 @@ No backend, persistence, notifications, or auth: state resets on reload. No nigh
 
 Carry these four questions into review sessions:
 
-1. Do the unlabeled hero and receipt rows read as tappable without "edit" labels?
+1. Does the unlabeled hero read as tappable, and is `change →` on the answers card enough to show the answers can be changed?
 2. Does the Next slot's shifting meaning across days (dose to milestone to cycle) read as intentional?
 3. Can she get through the symptom check-in (one symptom per screen, four answers or skip, two to six screens a day) with no instructions, landing on today's page with no step in between?
 4. Does day 20 still feel like the same product with no meds and no restrictions?

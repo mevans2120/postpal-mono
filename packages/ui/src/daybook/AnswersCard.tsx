@@ -1,6 +1,6 @@
 import type { DayContent, ProcedureContent, Symptom } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
-import { outsideRange, rangeStatus } from '../derive';
+import { aboveRange, rangeStatus } from '../derive';
 import { cn } from '../primitives/typography';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
@@ -18,12 +18,12 @@ interface AnswerText { text: string; strong: boolean }
  * One answer as the card reads it: `moderate · usual for day 1`,
  * `severe · outside the usual`, `none`, `skipped`, or a choice symptom's own
  * answer (`swelling or a lump · call your clinic`). The range text appears only
- * when the day has a `usual` (D2); `outside` comes from outsideRange, and None
- * reads just `none`.
+ * when the day has a `usual` (D2); `above` comes from aboveRange (R2), and an
+ * answer below the range reads just its level.
  */
 function answerText(
   v: number | null, symptom: Symptom | undefined, usual: readonly [number, number] | undefined,
-  outside: boolean, day: number
+  above: boolean, day: number
 ): AnswerText {
   if (v == null) return { text: 'skipped', strong: false };
   const option = symptom?.options?.[v];
@@ -32,7 +32,7 @@ function answerText(
     return option.call ? { text: `${label} · call your clinic`, strong: true } : { text: label, strong: false };
   }
   const level = SEVERITY[v]?.label.toLowerCase() ?? '';
-  if (outside) return { text: `${level} · outside the usual`, strong: true };
+  if (above) return { text: `${level} · outside the usual`, strong: true };
   if (v > 0 && rangeStatus(v, usual) === 'usual') return { text: `${level} · usual for day ${day}`, strong: false };
   return { text: level, strong: false };
 }
@@ -50,13 +50,13 @@ export function AnswersCard({ day, content }: AnswersCardProps) {
 
   const catalogue = content.symptoms ?? {};
   const rows = (day.checkin?.symptoms ?? []).filter((s) => ans && s.id in ans.symptoms);
-  const outside = new Set(ans ? outsideRange(day, ans).map((item) => item.id) : []);
+  const above = new Set(ans ? aboveRange(day, ans).map((item) => item.id) : []);
 
   return (
     <View className="mt-[18px] rounded-[14px] border border-line bg-card px-3.5 pt-1">
       {rows.map((s) => {
         const symptom = catalogue[s.id];
-        const { text, strong } = answerText(ans?.symptoms[s.id] ?? null, symptom, s.usual, outside.has(s.id), dayNum);
+        const { text, strong } = answerText(ans?.symptoms[s.id] ?? null, symptom, s.usual, above.has(s.id), dayNum);
         const label = symptom?.label ?? s.id;
         return (
           <View

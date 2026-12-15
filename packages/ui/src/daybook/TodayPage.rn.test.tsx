@@ -157,6 +157,13 @@ describe('TodayPage', () => {
     expect(screen.queryByText(/outside the usual/)).toBeNull();
   });
 
+  it('a Mild answer below the usual range reads "mild" and raises no flag (R2)', () => {
+    // Day 1 cramping usually sits at 2–3; less than usual is never flagged.
+    renderPage(1, { 1: { symptoms: { cramping: 1 } } });
+    expect(screen.getByText('mild')).toBeTruthy();
+    expect(screen.queryByText(/outside the usual/)).toBeNull();
+  });
+
   it('a lump at the puncture site shows the call line with the clinic note, above range flags', () => {
     renderPage(1, { 1: { symptoms: { ...day1Answers.symptoms, site: 2 } } });
     expect(screen.getByText('Swelling or a lump at the puncture site.')).toBeTruthy();

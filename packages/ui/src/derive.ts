@@ -87,9 +87,10 @@ export function procedureDateFacts(isoDate: string, today: Date): ProcedureDateF
   return { longDate: `${MONTHS[m - 1]} ${d}`, countdown };
 }
 
-export type RangeStatus = 'usual' | 'outside' | null;
-export const rangeStatus = (level: number, usual?: readonly [number, number]): RangeStatus =>
-  usual ? (level >= usual[0] && level <= usual[1] ? 'usual' : 'outside') : null;
+export type RangeStatus = 'above' | 'usual' | 'below' | null;
+/** Where an answer sits against the day's usual range (R2); null when there is no range or no answer. */
+export const rangeStatus = (level: number | null | undefined, usual?: readonly [number, number]): RangeStatus =>
+  !usual || level == null ? null : level > usual[1] ? 'above' : level < usual[0] ? 'below' : 'usual';
 
 export const MIN_CHART_UNITS = 6;  // chart scale floor (D7)
 /** One answer's units. Choice symptoms (D8): first answer 0, a `call` answer 3, any other 1. Scale symptoms: their level. Skipped: 0. */
@@ -129,16 +130,15 @@ export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
 export const chartDays = (today: number, max = 5): number[] =>
   Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
 
-export interface OutsideItem { id: string; level: number; interpreter?: string }
+export interface AboveItem { id: string; level: number; interpreter?: string }
 /**
- * Answered symptoms outside the day's usual range, in day order. None (level 0)
- * is never outside, even below a range: having none of a symptom is not
- * something to flag. Mild below a range still is.
+ * Answered symptoms above the day's usual range, in day order (R2). Only
+ * worse than usual is flagged; below the range or inside it raises nothing.
  */
-export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): OutsideItem[] {
+export function aboveRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): AboveItem[] {
   return (day.checkin?.symptoms ?? []).flatMap((s) => {
     const level = ans.symptoms[s.id];
-    return level != null && level > 0 && rangeStatus(level, s.usual) === 'outside'
+    return level != null && rangeStatus(level, s.usual) === 'above'
       ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
   });
 }

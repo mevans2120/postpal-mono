@@ -7,7 +7,7 @@ import { HistoryChart } from './HistoryChart';
 import { renderCopy } from '../primitives/renderCopy';
 import { typography } from '../primitives/typography';
 import { useSettle, settleEntering } from '../primitives/useSettle';
-import { callFlags, chartDays, deriveDayView, isCheckedIn, outsideRange } from '../derive';
+import { callFlags, chartDays, deriveDayView, isCheckedIn, aboveRange } from '../derive';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
 import type { DayAnswers } from '../store';
@@ -30,7 +30,7 @@ const NO_ANSWERS: DayAnswers = { symptoms: {} };
  * Today's answers are the answers card until she has answered two of the
  * chart's five days, then the history chart (D6); a day with nothing answered
  * today shows neither (D5). Call lines (D8) come first, then one line per
- * answer outside the day's usual range.
+ * answer above the day's usual range (R2).
  */
 export function TodayPage({ day, content }: TodayPageProps) {
   const dayNum = useDaybook((s) => s.day);
@@ -48,7 +48,7 @@ export function TodayPage({ day, content }: TodayPageProps) {
   // D6: two or more answered days among the chart's own columns, and today answered.
   const showChart = hasAnswers && chartDays(dayNum).filter((d) => isCheckedIn(answers[d])).length >= 2;
   const calls = callFlags(day, catalogue, todays);
-  const outside = outsideRange(day, todays);
+  const above = aboveRange(day, todays);
 
   return (
     <>
@@ -76,7 +76,7 @@ export function TodayPage({ day, content }: TodayPageProps) {
           </View>
         ))}
 
-        {outside.map((item) => {
+        {above.map((item) => {
           const label = (catalogue[item.id]?.label ?? item.id).toLowerCase();
           const sentence = `${SEVERITY[item.level]?.label ?? ''} ${label} is outside the usual range for day ${dayNum}.`;
           const body = (

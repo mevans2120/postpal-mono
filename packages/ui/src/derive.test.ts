@@ -1,6 +1,6 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
-  rangeStatus, symptomLoad, symptomUnits, chartDays, outsideRange, callFlags,
+  rangeStatus, symptomLoad, symptomUnits, chartDays, aboveRange, callFlags,
   symptomsByDayFrom, isCheckedIn
 } from './derive';
 import type { DayAnswers } from './store';
@@ -73,11 +73,14 @@ describe('procedureDateFacts', () => {
 describe('check-in helpers', () => {
   const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
 
-  it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
+  it('rangeStatus: above / usual / below, or null with no range or no answer', () => {
     expect(rangeStatus(2, [1, 2])).toBe('usual');
-    expect(rangeStatus(3, [1, 2])).toBe('outside');
-    expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside
+    expect(rangeStatus(1, [1, 2])).toBe('usual');
+    expect(rangeStatus(3, [1, 2])).toBe('above');
+    expect(rangeStatus(0, [1, 2])).toBe('below');
     expect(rangeStatus(2, undefined)).toBeNull();
+    expect(rangeStatus(null, [1, 2])).toBeNull();
+    expect(rangeStatus(undefined, [1, 2])).toBeNull();
   });
   it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
     const cat = { cramping: { label: 'Cramping' }, site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] } };
@@ -130,21 +133,33 @@ describe('check-in helpers', () => {
     expect(chartDays(5)).toEqual([1, 2, 3, 4, 5]);
     expect(chartDays(9)).toEqual([5, 6, 7, 8, 9]);
   });
-  it('outsideRange lists answered symptoms outside the day range, in day order', () => {
+  it('aboveRange lists answered symptoms above the day range, in day order', () => {
     const day = { checkin: { symptoms: [
       { id: 'cramping', usual: [1, 2] as [number, number], interpreter: 'Cramping more' },
       { id: 'fever', usual: [0, 1] as [number, number] },
       { id: 'nausea' }
     ] } };
-    const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
+    const out = aboveRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
     expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
   });
-  it('outsideRange never flags None, even below the usual range; Mild below a range still is', () => {
+  it('aboveRange: Severe above [1,2] is flagged', () => {
+    const day = { checkin: { symptoms: [{ id: 'cramping', usual: [1, 2] as [number, number] }] } };
+    expect(aboveRange(day as never, a({ cramping: 3 }))).toEqual([{ id: 'cramping', level: 3 }]);
+  });
+  it('aboveRange never flags below the range: Mild or None below [2,3]', () => {
     const day = { checkin: { symptoms: [
       { id: 'cramping', usual: [2, 3] as [number, number] },
       { id: 'tiredness', usual: [2, 3] as [number, number] }
     ] } };
-    expect(outsideRange(day as never, a({ cramping: 0, tiredness: 1 }))).toEqual([{ id: 'tiredness', level: 1 }]);
+    expect(aboveRange(day as never, a({ cramping: 0, tiredness: 1 }))).toEqual([]);
+  });
+  it('aboveRange: inside the range, no range, or skipped is not flagged', () => {
+    const day = { checkin: { symptoms: [
+      { id: 'cramping', usual: [1, 2] as [number, number] },
+      { id: 'nausea' },
+      { id: 'fever', usual: [0, 1] as [number, number] }
+    ] } };
+    expect(aboveRange(day as never, a({ cramping: 2, nausea: 3, fever: null }))).toEqual([]);
   });
 });
 

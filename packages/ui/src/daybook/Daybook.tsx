@@ -115,19 +115,21 @@ function DaybookBody({ content, patient, today }: DaybookBodyProps) {
     return patient ? <Onboarding content={content} patient={patient} today={today} /> : null;
   }
 
+  // CheckIn owns its ScrollView (keyed by step, answers sharing the height),
+  // so it takes the scroll view's place rather than nesting inside it.
   return (
     <>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-6 pt-[22px] pb-6"
-        showsVerticalScrollIndicator={false}
-      >
-        {phase === 'checkin' ? (
-          <CheckIn key={key} day={day} />
-        ) : (
+      {phase === 'checkin' ? (
+        <CheckIn key={key} day={day} content={content} />
+      ) : (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-6 pt-[22px] pb-6"
+          showsVerticalScrollIndicator={false}
+        >
           <TodayPage key={key} day={day} />
-        )}
-      </ScrollView>
+        </ScrollView>
+      )}
       <NextBar day={day} />
       <SheetHost content={content} />
     </>

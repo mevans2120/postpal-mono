@@ -28,7 +28,7 @@ describe('HistoryChart', () => {
     expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
     expect(screen.getByLabelText('Today: show answers').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getAllByText('TODAY').length).toBeGreaterThanOrEqual(2); // column label + details header
-    expect(screen.getByText('Skipped')).toBeTruthy(); // today's nausea
+    expect(screen.getByText('skipped')).toBeTruthy(); // today's nausea
     expect(screen.getByText('Cramping')).toBeTruthy();
     expect(screen.getByText('Tap a symptom to follow it across the days.')).toBeTruthy();
     expect(screen.getByText("change today's answers →")).toBeTruthy();
@@ -46,10 +46,12 @@ describe('HistoryChart', () => {
       'Tiredness: follow across days',
       'Puncture site: follow across days'
     ]);
-    expect(screen.getAllByText('Severe')).toHaveLength(2);
-    expect(screen.getByText('Mild')).toBeTruthy();
-    expect(screen.getByText('Skipped')).toBeTruthy();
-    expect(screen.getByText('Swelling or a lump')).toBeTruthy(); // a choice symptom shows its own answer
+    expect(screen.getByText('severe · more than usual')).toBeTruthy(); // cramping, above day 3's [1, 2]
+    expect(screen.getByText('severe')).toBeTruthy(); // tiredness, inside day 3's [1, 3]
+    expect(screen.getByText('mild')).toBeTruthy();
+    expect(screen.getByText('skipped')).toBeTruthy();
+    // a choice symptom shows its own answer
+    expect(screen.getByText('swelling or a lump · call your clinic')).toBeTruthy();
     // Day 2 has no content, so its rows fall back to the order they were answered in.
     fireEvent.press(screen.getByLabelText('Day 2: show answers'));
     expect(rowLabels()).toEqual([
@@ -65,7 +67,7 @@ describe('HistoryChart', () => {
     fireEvent.press(screen.getByLabelText('Day 2: show answers'));
     expect(screen.getAllByText('DAY 2')).toHaveLength(2); // column label + details header
     expect(screen.getByLabelText('Day 2: show answers').props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getByText('None')).toBeTruthy(); // day 2 nausea
+    expect(screen.getByText('none')).toBeTruthy(); // day 2 nausea
     expect(screen.queryByText("change today's answers →")).toBeNull();
   });
 
@@ -79,9 +81,92 @@ describe('HistoryChart', () => {
     renderChart();
     expect(
       screen.getByLabelText(
-        'Your symptoms: day 1 moderate cramping, severe nausea; day 2 mild cramping, mild fever or chills, moderate tiredness; today severe cramping, mild fever or chills, severe tiredness'
+        'Your symptoms: day 1 moderate cramping, severe nausea, more than usual; day 2 mild cramping, mild fever or chills, moderate tiredness; today severe cramping, more than usual, mild fever or chills, severe tiredness'
       )
     ).toBeTruthy();
+  });
+
+  it('the spoken summary says when her clinic asks her to call', () => {
+    renderChart(1, { 1: { symptoms: { cramping: 2, site: 2 } } });
+    expect(
+      screen.getByLabelText('Your symptoms: today moderate cramping, puncture site swelling or a lump, call your clinic')
+    ).toBeTruthy();
+  });
+
+  it('a row above the usual range says so, and its link opens what the clinic says (R3)', () => {
+    const store = renderChart();
+    const value = screen.getByText('severe · more than usual');
+    expect(value.props.className).toContain('text-clay-deep');
+    expect(value.props.className).toContain('font-sans-semibold');
+    expect(screen.getAllByText('what your clinic says →')).toHaveLength(1); // fever and tiredness sit inside their ranges
+    const link = screen.getByLabelText('What your clinic says about cramping');
+    expect(link.props.hitSlop).toMatchObject({ top: 10, bottom: 10 });
+    fireEvent.press(link);
+    expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more' } });
+    // the link is its own target: the row was not followed
+    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityState).toMatchObject({ selected: false });
+    // tapping the row itself still follows the symptom
+    fireEvent.press(screen.getByLabelText('Cramping: follow across days'));
+    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('a row above the range with no interpreter has no link', () => {
+    renderChart(3, { 3: { symptoms: { cramping: 1, nausea: 3 } } }); // day 3 nausea usually 0–1, no interpreter
+    expect(screen.getByText('severe · more than usual')).toBeTruthy();
+    expect(screen.queryByText('what your clinic says →')).toBeNull();
+  });
+
+  it('a row below the usual range shows only the answer (R2)', () => {
+    renderChart(1, { 1: { symptoms: { cramping: 1, fever: 0 } } }); // day 1 cramping usually 2–3
+    expect(screen.getByText('mild')).toBeTruthy();
+    expect(screen.getByText('none')).toBeTruthy();
+    expect(screen.queryByText(/more than usual/)).toBeNull();
+    expect(screen.queryByText('what your clinic says →')).toBeNull();
+  });
+
+  it("a call row shows the clinic's note under it and no contact name (R1)", () => {
+    renderChart(1, { 1: { symptoms: { cramping: 2, site: 2 } } });
+    const value = screen.getByText('swelling or a lump · call your clinic');
+    expect(value.props.className).toContain('font-sans-bold');
+    expect(value.props.className).toContain('text-clay-deep');
+    expect(screen.getByText(avcUfe.symptoms!.site.options![2].note!)).toBeTruthy();
+    expect(screen.queryByText(/Carrie/)).toBeNull();
+    expect(screen.queryByText(new RegExp(avcUfe.meta.contactName))).toBeNull();
+    // words only: no phone button (M3)
+    expect(screen.queryByRole('button', { name: /^Call/ })).toBeNull();
+  });
+
+  it("an earlier day in front shows that day's flags and links", () => {
+    const store = renderChart();
+    fireEvent.press(screen.getByLabelText('Day 1: show answers'));
+    expect(screen.getByText('severe · more than usual')).toBeTruthy(); // day 1 nausea, above [0, 2]
+    expect(screen.getByText('moderate')).toBeTruthy(); // day 1 cramping, inside [2, 3]
+    fireEvent.press(screen.getByLabelText('What your clinic says about nausea'));
+    expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Nausea' } });
+  });
+
+  it('each row reads its answer to VoiceOver', () => {
+    renderChart();
+    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityValue).toEqual({ text: 'severe, more than usual' });
+    expect(screen.getByLabelText('Nausea: follow across days').props.accessibilityValue).toEqual({ text: 'skipped' });
+  });
+
+  it('day 1 shows one column, and no follow hint until there are two checked-in days', () => {
+    renderChart(1, { 1: answers[1] });
+    expect(screen.getAllByLabelText(/: (show answers|no check-in)$/)).toHaveLength(1);
+    expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
+    expect(screen.queryByText('Tap a symptom to follow it across the days.')).toBeNull();
+    expect(screen.getByText("change today's answers →")).toBeTruthy();
+  });
+
+  it('the follow hint counts checked-in days, not columns', () => {
+    renderChart(4, { 4: answers[3] }); // days 1–3 are empty slots
+    expect(screen.queryByText('Tap a symptom to follow it across the days.')).toBeNull();
+  });
+
+  it("today's note renders as literal text, never parsed as markup", () => {
+    renderChart(1, { 1: { ...answers[1], note: '<b>evil</b>' } });
+    expect(screen.getByText('<b>evil</b>')).toBeTruthy();
   });
 
   it('a day with nothing reported reads "nothing reported" and shows a stub', () => {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import type { ProcedureContent, Symptom } from '@postpal/content';
+import type { DayContent, ProcedureContent, Symptom } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { colors } from '../../tokens';
-import { chartDays, isCheckedIn, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
+import { aboveRange, chartDays, isCheckedIn, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
 import { cn } from '../primitives/typography';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
@@ -61,25 +61,54 @@ export function stackBlocks(blocks: ReturnType<typeof symptomUnits>, unit: numbe
 
 const dayName = (day: number, today: number): string => (day === today ? 'Today' : `Day ${day}`);
 
-/** The details-list answer: the severity, the choice symptom's own option, or Skipped. */
+/** The answer alone, lowercased: the severity, the choice symptom's own option, or skipped. */
 function answerLabel(v: number | null, symptom: Symptom | undefined): string {
-  if (v == null) return 'Skipped';
-  return (symptom?.options ?? SEVERITY)[v]?.label ?? '';
+  if (v == null) return 'skipped';
+  return ((symptom?.options ?? SEVERITY)[v]?.label ?? '').toLowerCase();
 }
 
-/** "Your symptoms: day 1 moderate cramping, severe nausea, note: sore shoulder; day 2 no check-in; today nothing reported". */
+/** What a row adds to its answer (R1, R3): a call answer, or an answer above the day's usual range. */
+type RowFlag =
+  | { kind: 'call'; note: string }
+  | { kind: 'above'; interpreter?: string };
+
+const FLAG_TEXT = { call: 'call your clinic', above: 'more than usual' } as const;
+
+/**
+ * Each answered symptom's flag on one day. A call answer comes from the
+ * catalogue (any day); above-range needs the day's `usual` (R2), so a day
+ * without content flags nothing above range.
+ */
+function dayFlags(
+  ans: DayAnswers, catalogue: Record<string, Symptom>, day: DayContent | undefined
+): Record<string, RowFlag> {
+  const flags: Record<string, RowFlag> = {};
+  for (const item of aboveRange(day ?? {}, ans)) flags[item.id] = { kind: 'above', interpreter: item.interpreter };
+  for (const [id, v] of Object.entries(ans.symptoms)) {
+    const option = v == null ? undefined : catalogue[id]?.options?.[v];
+    // The schema guarantees a call option has a note.
+    if (option?.call) flags[id] = { kind: 'call', note: option.note ?? '' };
+  }
+  return flags;
+}
+
+/** "Your symptoms: day 1 moderate cramping, severe nausea, more than usual, note: sore shoulder; day 2 no check-in; today nothing reported". */
 function spokenSummary(
-  days: number[], today: number, answers: Record<number, DayAnswers>, catalogue: Record<string, Symptom>
+  days: number[], today: number, answers: Record<number, DayAnswers>, content: ProcedureContent
 ): string {
+  const catalogue = content.symptoms ?? {};
   const parts = days.map((d) => {
     const name = dayName(d, today).toLowerCase();
     const ans = answers[d];
     if (!isCheckedIn(ans)) return `${name} no check-in`;
+    const flags = dayFlags(ans, catalogue, content.days[d]);
     const reported = symptomUnits(ans, catalogue).map(({ id }) => {
       const symptom = catalogue[id];
       const label = symptom.label.toLowerCase();
-      const answer = answerLabel(ans.symptoms[id], symptom).toLowerCase();
-      return symptom.options ? `${label} ${answer}` : `${answer} ${label}`;
+      const answer = answerLabel(ans.symptoms[id], symptom);
+      const flag = flags[id];
+      const said = symptom.options ? `${label} ${answer}` : `${answer} ${label}`;
+      return flag ? `${said}, ${FLAG_TEXT[flag.kind]}` : said;
     });
     const note = ans.note ? `, note: ${ans.note}` : '';
     return `${name} ${reported.length ? reported.join(', ') : 'nothing reported'}${note}`;
@@ -94,7 +123,7 @@ function rowIds(ans: DayAnswers, asked: string[]): string[] {
 }
 
 export interface HistoryChartProps {
-  /** Supplies the symptom catalogue (labels, colours, choice options) and each day's check-in order. */
+  /** Supplies the symptom catalogue (labels, colours, choice options) and each day's check-in (order, usual ranges, interpreters). */
   content: ProcedureContent;
 }
 
@@ -105,11 +134,17 @@ export interface HistoryChartProps {
  * day in front (today, or the tapped day) is in full colour; tapping a row
  * below follows that symptom across the days. A day without a check-in is an
  * empty slot: a hollow ring that says so when tapped, never "missed".
+ *
+ * The rows carry the flags (R1, R3): a call answer reads `… · call your
+ * clinic` with the clinic's note under it, and an answer above the day's
+ * usual range reads `… · more than usual`, with a link to what the clinic
+ * says when the symptom has an interpreter. No contact name appears here.
  */
 export function HistoryChart({ content }: HistoryChartProps) {
   const today = useDaybook((s) => s.day);
   const answers = useDaybook((s) => s.answers);
   const reopenCheckin = useDaybook((s) => s.reopenCheckin);
+  const openSheet = useDaybook((s) => s.openSheet);
   // Remember which today the tap belonged to, so switching days brings today forward again.
   const [tapped, setTapped] = useState({ today, day: today });
   const [followed, setFollowed] = useState<string | null>(null);
@@ -128,13 +163,15 @@ export function HistoryChart({ content }: HistoryChartProps) {
   const frontAns = answers[front];
   const asked = content.days[front]?.checkin?.symptoms.map((s) => s.id) ?? [];
   const rows = isCheckedIn(frontAns) ? rowIds(frontAns, asked) : [];
+  const flags = isCheckedIn(frontAns) ? dayFlags(frontAns, catalogue, content.days[front]) : {};
+  const checkedInDays = days.filter((d) => isCheckedIn(answers[d])).length;
 
   return (
     <View className="rounded-[16px] border border-line bg-card px-3.5 pt-3.5 pb-2.5">
       {/* The spoken summary sits on the title rather than the card: a labelled
           accessible card would hide the day buttons inside it from VoiceOver. */}
       <Text
-        accessibilityLabel={spokenSummary(days, today, answers, catalogue)}
+        accessibilityLabel={spokenSummary(days, today, answers, content)}
         className="font-serif-italic text-[15px] text-mut"
       >
         Your symptoms so far
@@ -228,38 +265,60 @@ export function HistoryChart({ content }: HistoryChartProps) {
             {rows.map((id, i) => {
               const symptom = catalogue[id];
               const v = frontAns?.symptoms[id] ?? null;
-              const call = v != null && !!symptom?.options?.[v]?.call;
+              const flag = flags[id];
               // None, the first choice answer (e.g. Looks fine) and Skipped are muted.
               const quiet = v == null || v === 0;
               const on = followed === id;
               const label = symptom?.label ?? id;
               const chip = SYMPTOM_CHIPS[order.indexOf(id)] ?? 'bg-line';
+              const answer = answerLabel(v, symptom);
+              const weight = on ? 'font-sans-bold' : quiet && !flag ? 'font-sans' : 'font-sans-semibold';
               return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${label}: follow across days`}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setFollowed((f) => (f === id ? null : id))}
-                  className={cn(
-                    'min-h-11 flex-row items-center justify-between py-[7px]',
-                    i < rows.length - 1 && 'border-b border-line'
-                  )}
-                >
-                  <View className="flex-row items-center">
-                    <View className={cn('mr-1.5 h-[9px] w-[9px] rounded-[2px]', chip)} />
-                    <Text className={cn('text-[12.5px] text-ink', on ? 'font-sans-bold' : 'font-sans')}>{label}</Text>
-                  </View>
-                  <Text
-                    className={cn(
-                      'text-[12.5px]',
-                      call ? 'font-sans-bold text-clay-deep' : quiet ? 'text-mut' : 'text-ink',
-                      !call && (on ? 'font-sans-bold' : quiet ? 'font-sans' : 'font-sans-semibold')
-                    )}
+                // The under-row lines sit beside the row's Pressable, not inside it,
+                // so the link stays its own VoiceOver stop and tap target.
+                <View key={id} className={cn(i < rows.length - 1 && 'border-b border-line')}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label}: follow across days`}
+                    accessibilityValue={{ text: flag ? `${answer}, ${FLAG_TEXT[flag.kind]}` : answer }}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setFollowed((f) => (f === id ? null : id))}
+                    className="min-h-11 flex-row items-center justify-between py-[7px]"
                   >
-                    {answerLabel(v, symptom)}
-                  </Text>
-                </Pressable>
+                    <View className="flex-row items-center">
+                      <View className={cn('mr-1.5 h-[9px] w-[9px] rounded-[2px]', chip)} />
+                      <Text className={cn('text-[12.5px] text-ink', on ? 'font-sans-bold' : 'font-sans')}>{label}</Text>
+                    </View>
+                    <Text
+                      className={cn(
+                        'text-[12.5px]',
+                        flag?.kind === 'call'
+                          ? 'font-sans-bold text-clay-deep'
+                          : cn(flag ? 'text-clay-deep' : quiet ? 'text-mut' : 'text-ink', weight)
+                      )}
+                    >
+                      {flag ? `${answer} · ${FLAG_TEXT[flag.kind]}` : answer}
+                    </Text>
+                  </Pressable>
+                  {/* Under-row lines, indented to the label (9px chip + 6px gap). */}
+                  {flag?.kind === 'call' ? (
+                    <Text className="-mt-1 pb-[7px] pl-[15px] font-sans text-[11.5px] leading-[16px] text-clay-deep">
+                      {flag.note}
+                    </Text>
+                  ) : null}
+                  {flag?.kind === 'above' && flag.interpreter ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`What your clinic says about ${label.toLowerCase()}`}
+                      onPress={() => openSheet('interpreter', { key: flag.interpreter })}
+                      // 16px line + py-1 + 10px slop above and below: a 44pt target.
+                      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                      className="-mt-1 mb-1 self-start py-1 pl-[15px]"
+                    >
+                      <Text className="font-sans-bold text-[11.5px] leading-[16px] text-clay-deep">what your clinic says →</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               );
             })}
             {front === today ? (
@@ -274,7 +333,9 @@ export function HistoryChart({ content }: HistoryChartProps) {
             ) : null}
             {/* Today's note is editable (D1); an earlier day's is a plain row. */}
             {front === today ? <NoteField /> : frontAns?.note ? <NoteRow text={frontAns.note} /> : null}
-            <Text className="mt-1.5 font-sans text-[10.5px] text-mut">Tap a symptom to follow it across the days.</Text>
+            {checkedInDays >= 2 ? (
+              <Text className="mt-1.5 font-sans text-[10.5px] text-mut">Tap a symptom to follow it across the days.</Text>
+            ) : null}
           </>
         )}
       </View>

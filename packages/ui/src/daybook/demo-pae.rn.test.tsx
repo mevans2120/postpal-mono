@@ -24,8 +24,20 @@ describe('demo PAE receipt — a second procedure with zero UI changes', () => {
     expect(screen.getByText('DAY 1 · MORNING CHECK-IN')).toBeTruthy();
     // PAE-specific hero, not the UFE prototype copy — proves it's rendering THIS content
     expect(screen.getByText(/tender day/)).toBeTruthy();
-    // no checkin content: the day opens straight on today's page (D5)
-    expect(screen.queryByText('HOW DOES TODAY FEEL?')).toBeNull();
+  });
+
+  it('has no check-in content, so the day opens straight on today\'s page with no check-in screens and no answers (D5)', () => {
+    render(<Daybook content={demoPae} initialDay={1} />);
+    expect(demoPae.days[1].checkin).toBeUndefined();
+    // no check-in screens: no step count, no symptom question, no Skip
+    expect(screen.queryByText(/\d+ OF \d+$/)).toBeNull();
+    expect(screen.queryByText(/today\?$/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    // today's page, with no answers card, chart or note link
+    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.queryByLabelText("Change today's answers")).toBeNull();
+    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    expect(screen.queryByText('Anything else today? Add a note')).toBeNull();
   });
 
   it("renders today's page with the new content", () => {

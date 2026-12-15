@@ -684,7 +684,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
    - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
 4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.
-6. Open a PR from `feat/checkin-rating`. Its description must call out D0 (no feeling question or faces), D1 (note step removed; the note is now a link on today's page) and D2 (placeholder ranges).
+6. Open a PR from `feat/checkin-build`. Its description must call out D0 (no feeling question or faces), D1 (note step removed; the note is now a link on today's page) and D2 (placeholder ranges).
 
 ---
 

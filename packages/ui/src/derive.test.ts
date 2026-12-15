@@ -1,6 +1,6 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
-  rangeStatus, symptomLoad, symptomUnits, chartDays, aboveRange, callFlags,
+  rangeStatus, symptomLoad, symptomUnits, chartDays, aboveRange,
   symptomsByDayFrom, isCheckedIn
 } from './derive';
 import type { DayAnswers } from './store';
@@ -87,12 +87,6 @@ describe('check-in helpers', () => {
     expect(symptomLoad(a({ site: 0 }), cat)).toBe(0);
     expect(symptomLoad(a({ site: 1 }), cat)).toBe(1);
     expect(symptomLoad(a({ site: 2, cramping: 2 }), cat)).toBe(5);
-  });
-  it('callFlags lists answers her clinic asks her to call about', () => {
-    const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'Call.' }] } };
-    const day = { checkin: { symptoms: [{ id: 'site' }] } };
-    expect(callFlags(day as never, cat, a({ site: 1 }))).toEqual([{ id: 'site', option: 'Swelling or a lump', note: 'Call.' }]);
-    expect(callFlags(day as never, cat, a({ site: 0 }))).toEqual([]);
   });
   it('symptomLoad adds levels; skipped counts as nothing', () => {
     const cat = { cramping: { label: 'Cramping' }, fever: { label: 'Fever or chills' }, nausea: { label: 'Nausea' }, tiredness: { label: 'Tiredness' } };

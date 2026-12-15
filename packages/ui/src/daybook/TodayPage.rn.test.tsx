@@ -1,4 +1,3 @@
-import { Text } from 'react-native';
 import { screen, fireEvent } from '@testing-library/react-native';
 import type { DayContent } from '@postpal/content';
 import { avcUfe, getDay } from '@postpal/content';
@@ -10,10 +9,6 @@ import { TodayPage } from './TodayPage';
 const symptomsByDay = symptomsByDayFrom(avcUfe);
 const renderPage = (n: number, initialAnswers: Record<number, DayAnswers> = {}, day: DayContent = getDay(avcUfe, n)) =>
   renderWithStore(n, <TodayPage day={day} content={avcUfe} />, { symptomsByDay, initialAnswers });
-
-/** Index of the first rendered Text whose content matches, to check what sits above what. */
-const textIndex = (re: RegExp): number =>
-  screen.UNSAFE_getAllByType(Text).findIndex((t) => re.test(String([t.props.children].flat().join(''))));
 
 const day1Answers: DayAnswers = { symptoms: { cramping: 2, fever: 0, nausea: 3, tiredness: null, site: 1 } };
 
@@ -74,109 +69,111 @@ describe('TodayPage', () => {
     expect(screen.getByText(day20.back!)).toBeTruthy();
   });
 
-  it('day 1 (no history) shows the answers card with range text, and change reopens the check-in', () => {
+  it("day 1 after a check-in shows the chart with one column, and its link reopens the check-in (R4)", () => {
     const store = renderPage(1, { 1: day1Answers });
+    expect(screen.getByText('Your symptoms so far')).toBeTruthy();
+    expect(screen.getAllByLabelText(/^(Today|Day \d+): (show answers|no check-in)$/)).toHaveLength(1);
+    expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
     expect(screen.getByText('Cramping')).toBeTruthy();
-    expect(screen.getByText('moderate · usual for day 1')).toBeTruthy();
+    expect(screen.getByText('moderate')).toBeTruthy(); // inside day 1's [2, 3]: no range text
     expect(screen.getByText('none')).toBeTruthy();
-    expect(screen.getByText('severe · outside the usual')).toBeTruthy();
-    expect(screen.getByText('severe · outside the usual').props.className).toContain('text-clay-deep');
+    expect(screen.getByText('severe · more than usual')).toBeTruthy(); // nausea, above day 1's [0, 2]
     expect(screen.getByText('skipped')).toBeTruthy();
     expect(screen.getByText('a bruise')).toBeTruthy();
     expect(screen.queryByText(/^Feeling/)).toBeNull();
-    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    // the old answers card is gone
+    expect(screen.queryByText('change →')).toBeNull();
+    expect(screen.queryByText(/usual for day/)).toBeNull();
 
     fireEvent.press(screen.getByLabelText("Change today's answers"));
     expect(store.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
   });
 
-  it('each answers-card row is one VoiceOver stop reading label and value', () => {
-    renderPage(1, { 1: day1Answers });
-    const row = screen.getByLabelText('Cramping, moderate · usual for day 1');
-    expect(row.props.accessible).toBe(true);
-    expect(screen.getByLabelText('Tiredness, skipped').props.accessible).toBe(true);
-  });
-
-  it('with two or more answered days shows the chart instead of the card', () => {
+  it('with earlier answered days the chart shows them too', () => {
     renderPage(3, { 1: day1Answers, 3: { symptoms: { cramping: 1, fever: 0, nausea: 0, tiredness: 1, site: 0, constipation: 0 } } });
     expect(screen.getByText('Your symptoms so far')).toBeTruthy();
+    expect(screen.getByLabelText('Day 1: show answers')).toBeTruthy();
+    expect(screen.getByLabelText('Day 2: no check-in')).toBeTruthy();
     expect(screen.queryByText('change →')).toBeNull();
-    expect(screen.queryByText(/usual for day 3/)).toBeNull();
   });
 
-  it('a day without a check-in (D5) shows no card, no flags and no note link', () => {
+  it('a day without a check-in (D5) shows nothing: no chart, no flags and no note link', () => {
     const { checkin: _none, ...noCheckin } = getDay(avcUfe, 1);
     renderPage(1, {}, noCheckin as DayContent);
     expect(screen.queryByLabelText("Change today's answers")).toBeNull();
     expect(screen.queryByText('Your symptoms so far')).toBeNull();
     expect(screen.queryByText('Anything else today? Add a note')).toBeNull();
+    expect(screen.queryByText(/more than usual|call your clinic/)).toBeNull();
   });
 
-  it('a day without a check-in (D5) after answered days shows neither the chart nor the card', () => {
+  it('a day without a check-in (D5) after answered days shows no chart', () => {
     const { checkin: _none, ...noCheckin } = getDay(avcUfe, 3);
     renderPage(3, { 1: day1Answers, 2: { symptoms: { cramping: 1 } } }, noCheckin as DayContent);
     expect(screen.queryByText('Your symptoms so far')).toBeNull();
     expect(screen.queryByLabelText("Change today's answers")).toBeNull();
   });
 
-  it('the chart counts answered days only within the last 5 calendar days (D6)', () => {
-    // Day 3 is outside chartDays(20), so day 20 has one day to show: the card, not the chart.
+  it('a checked-in day with no other answered day in the last 5 still shows the chart', () => {
     renderPage(20, { 3: { symptoms: { cramping: 1 } }, 20: { symptoms: { cramping: 1, discharge: 0 } } });
-    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    expect(screen.getByText('Your symptoms so far')).toBeTruthy();
+    expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
+    expect(screen.queryByLabelText('Day 3: show answers')).toBeNull(); // outside chartDays(20)
     expect(screen.getByLabelText("Change today's answers")).toBeTruthy();
   });
 
-  it('an answer outside the range adds one flag that opens its interpreter', () => {
+  it('an answer above the range is flagged in its row, not a box, and its link opens the interpreter (R3)', () => {
     const store = renderPage(3, { 3: { symptoms: { cramping: 3, fever: 0, nausea: 0, tiredness: 1, site: 0, constipation: 0 } } });
-    expect(screen.getByText('Severe cramping is outside the usual range for day 3.')).toBeTruthy();
-    expect(screen.getAllByText(/is outside the usual range/)).toHaveLength(1);
-    fireEvent.press(screen.getByLabelText(/What your clinic says/));
+    expect(screen.getByText('severe · more than usual')).toBeTruthy();
+    expect(screen.getAllByText(/more than usual/)).toHaveLength(1);
+    expect(screen.queryByText(/outside the usual range/)).toBeNull();
+    expect(screen.queryByText(/What your clinic says/)).toBeNull(); // the old box copy
+    fireEvent.press(screen.getByLabelText('What your clinic says about cramping'));
     expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more' } });
   });
 
-  it('a flag without an interpreter is the sentence alone, with no link', () => {
+  it('an above-range answer without an interpreter is the row alone, with no link', () => {
     renderPage(3, { 3: { symptoms: { cramping: 1, fever: 0, nausea: 3, tiredness: 1, site: 0, constipation: 0 } } });
-    expect(screen.getByText('Severe nausea is outside the usual range for day 3.')).toBeTruthy();
-    expect(screen.queryByLabelText(/What your clinic says/)).toBeNull();
-    expect(screen.queryByText(/What your clinic says/)).toBeNull();
+    expect(screen.getByText('severe · more than usual')).toBeTruthy();
+    expect(screen.queryByText('what your clinic says →')).toBeNull();
   });
 
-  it('no flag and no range text when the day has no usual ranges', () => {
+  it('no flag when the day has no usual ranges', () => {
     const day1 = getDay(avcUfe, 1);
     const noUsual = { ...day1, checkin: { symptoms: day1.checkin!.symptoms.map(({ usual: _u, ...s }) => s) } };
-    renderPage(1, { 1: day1Answers }, noUsual);
+    // TodayPage gets the stripped day; the chart reads the day's ranges from content, so strip them there too.
+    const content = { ...avcUfe, days: { ...avcUfe.days, 1: noUsual } };
+    renderWithStore(1, <TodayPage day={noUsual} content={content} />, { symptomsByDay, initialAnswers: { 1: day1Answers } });
     expect(screen.getByText('moderate')).toBeTruthy();
     expect(screen.getByText('severe')).toBeTruthy();
-    expect(screen.queryByText(/usual for day|outside the usual/)).toBeNull();
+    expect(screen.queryByText(/more than usual|usual for day|outside the usual/)).toBeNull();
   });
 
   it('a None answer below the usual range reads "none" and raises no flag', () => {
     // Day 1 cramping usually sits at 2–3; reporting none is not something to flag.
     renderPage(1, { 1: { symptoms: { cramping: 0 } } });
     expect(screen.getByText('none')).toBeTruthy();
-    expect(screen.queryByText(/outside the usual/)).toBeNull();
+    expect(screen.queryByText(/more than usual/)).toBeNull();
   });
 
   it('a Mild answer below the usual range reads "mild" and raises no flag (R2)', () => {
     // Day 1 cramping usually sits at 2–3; less than usual is never flagged.
     renderPage(1, { 1: { symptoms: { cramping: 1 } } });
     expect(screen.getByText('mild')).toBeTruthy();
-    expect(screen.queryByText(/outside the usual/)).toBeNull();
+    expect(screen.queryByText(/more than usual/)).toBeNull();
   });
 
-  it('a lump at the puncture site shows the call line with the clinic note, above range flags', () => {
+  it("a lump at the puncture site is a row with the clinic's note under it; no call box, no contact name (R1)", () => {
     renderPage(1, { 1: { symptoms: { ...day1Answers.symptoms, site: 2 } } });
-    expect(screen.getByText('Swelling or a lump at the puncture site.')).toBeTruthy();
-    expect(screen.getByText(/lump builds up under the skin/)).toBeTruthy();
-    expect(screen.getByText('Call Carrie, PA-C today.')).toBeTruthy();
     expect(screen.getByText('swelling or a lump · call your clinic')).toBeTruthy();
     expect(screen.getByText('swelling or a lump · call your clinic').props.className).toContain('text-clay-deep');
+    expect(screen.getByText(/lump builds up under the skin/)).toBeTruthy();
+    expect(screen.queryByText('Swelling or a lump at the puncture site.')).toBeNull();
+    // Day 1's own reading copy names Carrie, PA-C; no call line does.
+    expect(screen.queryByText(/Call Carrie/)).toBeNull();
+    expect(screen.queryByText(`Call ${avcUfe.meta.contactName} today.`)).toBeNull();
+    expect(screen.queryByLabelText(/Call Carrie/)).toBeNull();
     // words only: no phone button (M3)
     expect(screen.queryByRole('button', { name: /^Call/ })).toBeNull();
-    const call = textIndex(/^Swelling or a lump at the puncture site\.$/);
-    const range = textIndex(/^Severe nausea is outside the usual range for day 1\.$/);
-    expect(call).toBeGreaterThanOrEqual(0);
-    expect(range).toBeGreaterThan(call);
   });
 
   it("the note is a link under today's answers, not a step; saving shows it as a row with edit", () => {

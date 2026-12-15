@@ -112,16 +112,6 @@ export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom>)
   return symptomUnits(ans, catalogue).reduce((n, b) => n + b.units, 0);
 }
 
-export interface CallItem { id: string; option: string; note: string }
-export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<string, Symptom>, ans: DayAnswers): CallItem[] {
-  return (day.checkin?.symptoms ?? []).flatMap((s) => {
-    const v = ans.symptoms[s.id];
-    const opt = v == null ? undefined : catalogue[s.id]?.options?.[v];
-    // The schema guarantees a call option has a note.
-    return opt?.call ? [{ id: s.id, option: opt.label, note: opt.note! }] : [];
-  });
-}
-
 /** A day counts as checked in once any symptom is answered or skipped (D6). */
 export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
   !!ans && Object.keys(ans.symptoms).length > 0;

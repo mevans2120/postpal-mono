@@ -86,21 +86,24 @@ describe('Daybook shell', () => {
     expect(screen.getByText('Puncture site today?')).toBeTruthy();
     pick('A bruise');
 
-    // straight onto today's page: the answers card, a range flag, the chapters
+    // straight onto today's page: the one-bar chart with a flag in its row, the chapters
     expect(screen.queryByText(/ANYTHING TO NOTE TODAY/i)).toBeNull();
     expect(screen.getByText("What's typical today")).toBeTruthy();
-    expect(screen.getByText('moderate · usual for day 1')).toBeTruthy();
+    expect(screen.getByText('Your symptoms so far')).toBeTruthy();
+    expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
+    expect(screen.getByText('moderate')).toBeTruthy();
     expect(screen.getByText('a bruise')).toBeTruthy();
-    expect(screen.getByText('Severe nausea is outside the usual range for day 1.')).toBeTruthy();
+    expect(screen.getByText('severe · more than usual')).toBeTruthy();
+    expect(screen.queryByText('change →')).toBeNull();
     expect(screen.getByText('Anything else today? Add a note')).toBeTruthy();
 
-    // change → back to the first symptom, her answer kept
+    // change today's answers → back to the first symptom, her answer kept
     fireEvent.press(screen.getByLabelText("Change today's answers"));
     expect(screen.getByText('Cramping today?')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Moderate/ })).toHaveProp('accessibilityState', { selected: true });
   });
 
-  it('a second answered day swaps the card for the chart; initialAnswers seed earlier days', () => {
+  it('initialAnswers seed earlier days into the chart', () => {
     render(<Daybook content={avcUfe} initialDay={3} initialAnswers={{ 1: { symptoms: { cramping: 2, nausea: 3 } } }} />);
     skipAll();
     expect(screen.getByText('Your symptoms so far')).toBeTruthy();

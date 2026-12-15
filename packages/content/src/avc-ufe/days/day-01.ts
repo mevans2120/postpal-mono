@@ -22,7 +22,7 @@ export const day01: DayContent = {
   ],
   "turn": "your first night",
   "back": null,
-  "notYet": "driving <b>24h</b> · alcohol <b>24h</b> · an adult stays with you <b>today</b>",
+  "notYet": "driving <b>24h</b> · alcohol <b>24h</b> · big decisions <b>24h</b> · an adult stays with you <b>today</b>",
   "meds": {
     "k": "SO FAR",
     "line": "2 of 7 doses taken · next: ibuprofen 800 at 1:00",

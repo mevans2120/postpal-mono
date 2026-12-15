@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Check-in — symptoms only</title>
+<link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#faf6f0;--card:#fff;--ink:#2b2118;--mut:#7a6c5c;--clay:#c4674a;--clay-fill:#b05b40;--clay-deep:#8a4630;--clay-soft:#f3e4d3;--pine:#3d5a4c;--pine-soft:#e4ebe6;--line:#e6ddd1;--alert:#9c3a2a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Albert Sans',sans-serif;color:var(--ink);background:#e9e0d2;padding:34px 22px 70px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1600px;margin:0 auto}
+.kicker{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--clay-deep);text-transform:uppercase}
+.title{font-family:'Petrona',serif;font-size:31px;font-weight:500;margin:6px 0}
+.title em{font-style:italic;color:var(--clay)}
+.lede{font-size:14px;color:#5a4d40;max-width:760px;line-height:1.6} .lede b{color:var(--ink)}
+.row{display:flex;gap:26px;overflow-x:auto;padding:30px 4px 12px;align-items:flex-start}
+.screen{flex:none;width:392px}
+.stepcap{display:flex;align-items:baseline;gap:9px;margin:14px 8px 0}
+.stepcap .n{font-family:'Petrona',serif;font-style:italic;font-size:16px;color:var(--clay-deep)}
+.stepcap .t{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--mut);text-transform:uppercase}
+.frame{width:392px;height:812px;background:var(--paper);border:1px solid #d7ccba;border-radius:46px;box-shadow:0 22px 55px rgba(43,33,24,.18);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.frame::before{content:"";position:absolute;top:13px;left:50%;transform:translateX(-50%);width:96px;height:6px;border-radius:3px;background:#e0d6c6}
+.statusbar{display:flex;justify-content:space-between;padding:20px 28px 0;font-size:11px;font-weight:600;color:var(--mut)}
+.scr{flex:1;display:flex;flex-direction:column;padding:26px 24px 16px;overflow:hidden}
+.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--pine)}
+.hero{font-family:'Petrona',serif;font-weight:500;font-size:21px;line-height:1.36;margin-top:10px}
+.hero em{font-style:italic;color:var(--clay)}
+.lab{font-size:10.5px;letter-spacing:.14em;font-weight:700;color:var(--mut);margin-top:22px}
+.faces{display:flex;gap:8px;margin-top:10px}
+.faces .f{flex:1;aspect-ratio:1/1.05;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center}
+.faces .f.sel{border-color:var(--clay);box-shadow:0 2px 8px rgba(138,70,48,.12)}
+.ends{display:flex;justify-content:space-between;font-family:'Petrona',serif;font-style:italic;font-size:11px;color:var(--mut);margin-top:6px}
+.nextbar{border-top:1px solid var(--line);padding:12px 24px 26px;display:flex;gap:10px}
+.nextbar .a{flex:1.5;background:var(--clay-fill);color:#fff;border-radius:999px;padding:10px 16px;font-size:12.5px;font-weight:700}
+.nextbar .a small{display:block;font-weight:600;font-size:10px;opacity:.95}
+.nextbar .b{flex:1;border:1.5px solid var(--line);border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--mut);background:var(--card)}
+.btn{width:100%;text-align:center;border:none;border-radius:999px;padding:14px 10px;font-weight:700;font-size:14px;font-family:'Albert Sans',sans-serif}
+.btn.primary{background:var(--clay-fill);color:#fff} .btn.pine{background:var(--pine);color:#fff}
+.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--mut)}
+.annot{margin:38px auto 0;max-width:1000px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 26px}
+.annot h3{font-family:'Petrona',serif;font-style:italic;font-size:19px;font-weight:500}
+.annot p,.annot li{font-size:13.5px;line-height:1.62;color:#5a4d40;margin-top:10px}
+.annot ul{padding-left:18px} .annot b{color:var(--ink)}
+
+.q{font-family:'Petrona',serif;font-weight:500;font-size:26px;line-height:1.3;margin-top:12px}
+.sub{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.5}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:20px;flex:1;max-height:470px}
+.opt{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+.opt .l{font-family:'Petrona',serif;font-size:18px}
+.opt .d{font-size:11.5px;color:var(--mut);text-align:right;max-width:170px;line-height:1.35}
+.opt.sel{border-color:var(--pine);box-shadow:0 0 0 1px var(--pine)}
+.skip{font-size:12.5px;font-weight:700;color:var(--mut);text-align:center;margin-top:14px}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:auto;padding-top:14px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)} .dots i.on{background:var(--clay);width:22px;border-radius:4px}
+.prev{display:inline-flex;gap:6px;align-items:center;background:var(--pine-soft);color:var(--pine);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;margin-top:14px;align-self:flex-start}
+.facesbig{display:flex;flex-direction:column;gap:10px;margin-top:20px;flex:1;max-height:560px}
+.facesbig .f{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 14px;display:flex;align-items:center;gap:14px;font-family:'Petrona',serif;font-size:17px}
+.sum{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 16px}
+.sum .r{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.sum .r:last-child{border-bottom:none}
+.sum .k{font-family:'Petrona',serif;font-size:15.5px} .sum .v{font-size:12px;font-weight:700}
+.v.in{color:var(--pine)} .v.out{color:var(--clay-deep)}
+.link{font-size:12.5px;font-weight:700;color:var(--clay-deep);margin-top:12px}
+
+.facesbig .f.sel{border-color:var(--pine);box-shadow:0 0 0 1px var(--pine)}
+.cmp{display:flex;gap:18px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.cmp div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--mut)}
+.rcpt{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.rcpt .r{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rcpt .r:last-child{border-bottom:none}
+.rcpt .k{color:var(--mut)} .rcpt .v{font-family:'Petrona',serif;font-style:italic;color:var(--pine)}
+.rcpt .v.out{color:var(--clay-deep)}
+.rcpt .chg{font-size:11px;font-weight:700;color:var(--clay-deep);text-align:right;padding:2px 0 8px}
+.ch{font-family:'Petrona',serif;font-style:italic;font-size:19px;margin-top:22px}
+.rd{font-family:'Petrona',serif;font-size:15px;line-height:1.5;margin-top:8px;color:var(--ink)}
+.rd b{font-weight:600}
+.flag{margin-top:12px;background:var(--clay-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45;color:var(--clay-deep)}
+.flag b{color:var(--clay-deep)}
+.med{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
+.med span{font-weight:700;color:var(--clay-deep);white-space:nowrap}
+.ph{align-self:flex-start;font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#fff;background:#888;border-radius:6px;padding:3px 7px;margin:-12px 0 10px}
+.hist{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 4px}
+.htitle{font-family:'Petrona',serif;font-style:italic;font-size:16px;margin-bottom:8px}
+.hsub{font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--mut);margin:8px 0 4px}
+.hsvg{display:block}
+.hg{display:grid;gap:0;align-items:center;margin-bottom:4px}
+.hd{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-align:center}
+.hd.t{color:var(--pine)}
+.hn{font-size:11.5px;color:var(--ink)}
+.hc{font-size:10.5px;font-weight:600;text-align:center;border-radius:6px;height:24px;line-height:22px;margin:0 3px;border:1px solid transparent}
+.hist .chg{font-size:11px;font-weight:700;color:var(--clay-deep);text-align:right;padding:6px 0 6px}
+.hc.none{background:#fff;border-color:var(--line);color:var(--mut)}
+.hc.mild{background:#f3e4d3;color:#5a3a26}
+.hc.mod{background:#dfa286;color:#3b2216}
+.hc.sev{background:#9c4a32;color:#fff}
+.hc.skip{color:var(--mut)}
+.hc.t{box-shadow:0 0 0 2px #3d5a4c}
+.sect{font-family:'Petrona',serif;font-style:italic;font-size:20px;margin:34px 4px -14px}
+
+.cv{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px}
+.cv .tt{font-family:'Petrona',serif;font-style:italic;font-size:15px;color:var(--mut)}
+.cv .chg{font-size:11px;font-weight:700;color:var(--clay-deep);text-align:right;margin-top:8px}
+.frow{display:flex;justify-content:space-between;margin-top:10px}
+.frow div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 0;border-radius:12px}
+.frow div.t{background:var(--pine-soft)}
+.frow .d{font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--mut)}
+.frow .t .d{color:var(--pine)}
+.frow .w{font-family:'Petrona',serif;font-style:italic;font-size:13px;color:var(--ink)}
+.yt{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.yt .c{display:flex;align-items:center;gap:8px}
+.yt .c span{display:flex;flex-direction:column;font-family:'Petrona',serif;font-style:italic;font-size:15px}
+.yt .c small{font-family:'Albert Sans';font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--mut)}
+.yt .ar{color:var(--mut);font-size:16px}
+.dl{display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--mut);padding:0 14px}
+.dr{display:grid;grid-template-columns:110px repeat(3,1fr);align-items:center;height:28px}
+.dr .n{font-size:12px}
+.dr i{justify-self:center;border-radius:50%;background:#b05b40}
+.dr i.z{background:none;border:1.5px solid #cbbfb0}
+.dr i.k{background:none;border:none;width:10px;height:1.5px;border-radius:1px;background:#cbbfb0}
+.dh{display:grid;grid-template-columns:110px repeat(3,1fr);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-align:center;margin-top:8px}
+.dk{font-size:10px;color:var(--mut);margin-top:6px}
+
+.pt{cursor:pointer;outline:none}
+.pt .sel{opacity:0;transition:opacity .15s}
+.pt.on .sel,.pt:focus-visible .sel{opacity:1}
+.det{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.det .h{display:flex;justify-content:space-between;align-items:baseline}
+.det .h b{font-size:10px;letter-spacing:.1em;color:var(--pine)}
+.det .h span{font-family:'Petrona',serif;font-style:italic;font-size:15px}
+.det .r{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px solid #f1ebe2}
+.det .r:last-of-type{border-bottom:none}
+.det .r i{font-style:normal;color:var(--mut)}
+.det .r i.s{color:var(--ink);font-weight:600}
+.det .chg{font-size:11px;font-weight:700;color:var(--clay-deep);text-align:right;margin-top:6px}
+.hint{font-size:11px;color:var(--mut);text-align:center;margin-top:12px}
+
+.bar{cursor:pointer}
+
+</style></head><body><div class="wrap">
+
+<div class="kicker">PostPal · Check-in · symptoms only</div>
+<h1 class="title">Just the symptoms <em>— no feeling question, no faces</em></h1>
+<p class="lede">Per Jay: the check-in no longer asks how she feels overall. It <b>starts on the day's first likely symptom</b> and asks only about symptoms. The faces are gone everywhere. From day 2 the chart shows <b>how much she reported each day</b> (None 0 → Severe 3, added up; skipped counts as nothing). <b>Tap a day</b> for its answers.</p>
+<div class="row">
+<div class="screen"><div class="frame"><div class="statusbar"><span>9:41</span><span>◗ 100%</span></div><div class="scr"><div class="eyebrow">DAY 1 · MORNING CHECK-IN · 1 OF 4</div><div class="q">Cramping today?</div><div class="sub">Pick the closest, or skip.</div><div class="opts"><div class="opt"><span class="l">None</span><span class="d">not today</span></div><div class="opt"><span class="l">Mild</span><span class="d">noticeable, doesn't get in the way</span></div><div class="opt sel"><span class="l">Moderate</span><span class="d">gets in the way of some things</span></div><div class="opt"><span class="l">Severe</span><span class="d">hard to do much else</span></div></div><div class="skip">Skip</div><div class="dots"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div></div></div><div class="stepcap"><span class="n">1</span><span class="t">Starts on the first symptom</span></div></div><div class="screen"><div class="frame"><div class="statusbar"><span>9:41</span><span>◗ 100%</span></div><div class="scr"><div class="eyebrow">DAY 1 · MORNING CHECK-IN · 2 OF 4</div><div class="prev">✓ Cramping: moderate</div><div class="q">Fever or chills today?</div><div class="sub">Pick the closest, or skip.</div><div class="opts"><div class="opt"><span class="l">None</span><span class="d">not today</span></div><div class="opt"><span class="l">Mild</span><span class="d">noticeable, doesn't get in the way</span></div><div class="opt"><span class="l">Moderate</span><span class="d">gets in the way of some things</span></div><div class="opt"><span class="l">Severe</span><span class="d">hard to do much else</span></div></div><div class="skip">Skip</div><div class="dots"><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div></div></div><div class="stepcap"><span class="n">2</span><span class="t">One symptom per screen</span></div></div><div class="screen"><div class="frame"><div class="statusbar"><span>9:41</span><span>◗ 100%</span></div><div class="scr"><div class="eyebrow">DAY 1 · TODAY</div><div class="hero">Cramping is usually strongest on day 1. <em>It's the procedure working, and it usually eases from here.</em></div><div class="rcpt"><div class="r"><span class="k">Cramping</span><span class="v">moderate · usual for day 1</span></div><div class="r"><span class="k">Fever or chills</span><span class="v">none</span></div><div class="r"><span class="k">Nausea</span><span class="v out">severe · outside the usual</span></div><div class="r"><span class="k">Tiredness</span><span class="v">skipped</span></div><div class="chg">change →</div></div><div class="flag"><b>Severe nausea is outside the usual range for day 1.</b> What your clinic says →</div><div class="ch">What's typical today</div><div class="rd"><b>Cramping in waves, like a strong period or early labor.</b> This is the embolization working.</div></div><div class="nextbar"><div class="a">NEXT&nbsp; Ibuprofen 800<small>in 40 min</small></div><div class="b">Feeling something?</div></div></div><div class="stepcap"><span class="n">3</span><span class="t">Day 1 · today's page, answers card</span></div></div>
+</div>
+<div class="sect">Day 3 · two ways to chart it</div>
+<div class="row">
+<div class="screen"><div class="frame"><div class="statusbar"><span>9:41</span><span>◗ 100%</span></div><div class="scr"><div class="eyebrow">DAY 3 · TODAY</div><div class="hero" style="font-size:19px">The fever and flu-like feeling usually break around now — <em>cramping fades with them.</em></div><div class="cv"><div class="tt">Your symptoms so far</div><svg width="300" height="120" viewBox="0 0 300 120" style="display:block;margin:4px auto 0;overflow:visible"><line x1="20" x2="280" y1="92" y2="92" stroke="#efe8de"/><polyline points="45,59.5 150,66.0 255,46.5" fill="none" stroke="#cbbfb0" stroke-width="2"/><g class="pt" data-u="line" data-d="1" tabindex="0" role="button" aria-label="Day 1: show answers"><circle cx="45" cy="59.5" r="22" fill="transparent"/><circle class="sel" cx="45" cy="59.5" r="11" fill="none" stroke="#3d5a4c" stroke-width="2"/><circle cx="45" cy="59.5" r="7" fill="#b05b40" stroke="#fff" stroke-width="2"/><text x="45" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#7a6c5c">DAY 1</text></g><g class="pt" data-u="line" data-d="2" tabindex="0" role="button" aria-label="Day 2: show answers"><circle cx="150" cy="66.0" r="22" fill="transparent"/><circle class="sel" cx="150" cy="66.0" r="11" fill="none" stroke="#3d5a4c" stroke-width="2"/><circle cx="150" cy="66.0" r="7" fill="#b05b40" stroke="#fff" stroke-width="2"/><text x="150" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#7a6c5c">DAY 2</text></g><g class="pt" data-u="line" data-d="3" tabindex="0" role="button" aria-label="Today: show answers"><circle cx="255" cy="46.5" r="22" fill="transparent"/><circle class="sel" cx="255" cy="46.5" r="11" fill="none" stroke="#3d5a4c" stroke-width="2"/><circle cx="255" cy="46.5" r="7" fill="#b05b40" stroke="#fff" stroke-width="2"/><text x="255" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#3d5a4c">TODAY</text></g></svg><div class="det" id="det-line"></div></div><div class="flag"><b>Severe cramping is outside the usual range for day 3.</b> What your clinic says →</div><div class="ch">What's typical today</div><div class="rd"><b>Flu-like symptoms around now have a name.</b> Post-embolization syndrome: low fever, aches, fatigue.</div></div><div class="nextbar"><div class="a">NEXT&nbsp; Ibuprofen 800<small>in 3 h</small></div><div class="b">Feeling something?</div></div></div><div class="stepcap"><span class="n">A</span><span class="t">Dots on a line · higher = more reported</span></div></div>
+<div class="screen"><div class="frame"><div class="statusbar"><span>9:41</span><span>◗ 100%</span></div><div class="scr"><div class="eyebrow">DAY 3 · TODAY</div><div class="hero" style="font-size:19px">The fever and flu-like feeling usually break around now — <em>cramping fades with them.</em></div><div class="cv"><div class="tt">Your symptoms so far</div><svg width="300" height="120" viewBox="0 0 300 120" style="display:block;margin:4px auto 0;overflow:visible"><line x1="20" x2="280" y1="96" y2="96" stroke="#e6ddd1"/><g class="pt" data-u="bars" data-d="1" tabindex="0" role="button" aria-label="Day 1: show answers"><rect x="15" y="10" width="60" height="106" fill="transparent"/><rect class="sel" x="25" y="58.7" width="40" height="37.3" rx="8" fill="none" stroke="#3d5a4c" stroke-width="2"/><rect x="29" y="62.7" width="32" height="33.3" rx="5" fill="#dfa286"/><text x="45" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#7a6c5c">DAY 1</text></g><g class="pt" data-u="bars" data-d="2" tabindex="0" role="button" aria-label="Day 2: show answers"><rect x="120" y="10" width="60" height="106" fill="transparent"/><rect class="sel" x="130" y="65.3" width="40" height="30.7" rx="8" fill="none" stroke="#3d5a4c" stroke-width="2"/><rect x="134" y="69.3" width="32" height="26.7" rx="5" fill="#dfa286"/><text x="150" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#7a6c5c">DAY 2</text></g><g class="pt" data-u="bars" data-d="3" tabindex="0" role="button" aria-label="Today: show answers"><rect x="225" y="10" width="60" height="106" fill="transparent"/><rect class="sel" x="235" y="45.3" width="40" height="50.7" rx="8" fill="none" stroke="#3d5a4c" stroke-width="2"/><rect x="239" y="49.3" width="32" height="46.7" rx="5" fill="#dfa286"/><text x="255" y="116" text-anchor="middle" font-family="Albert Sans" font-size="9.5" font-weight="700" letter-spacing=".8" fill="#3d5a4c">TODAY</text></g></svg><div class="det" id="det-bars"></div></div><div class="flag"><b>Severe cramping is outside the usual range for day 3.</b> What your clinic says →</div><div class="ch">What's typical today</div><div class="rd"><b>Flu-like symptoms around now have a name.</b> Post-embolization syndrome: low fever, aches, fatigue.</div></div><div class="nextbar"><div class="a">NEXT&nbsp; Ibuprofen 800<small>in 3 h</small></div><div class="b">Feeling something?</div></div></div><div class="stepcap"><span class="n">B</span><span class="t">Bars · taller = more reported</span></div></div>
+</div>
+<div class="annot">
+<h3>What changed</h3>
+<ul>
+<li><b>No overall-feeling step, no faces.</b> Day 1 is four questions (cramping, fever or chills, nausea, tiredness), then today's page. The answers card and the day details have no "Feeling" row.</li>
+<li><b>The chart plots what she reported, not a mood.</b> Each day's height is the total she reported. No axis or key: the tap shows exactly what makes up each day.</li>
+<li><b>A · line</b> keeps the shape of the faces version. <b>B · bars</b> reads "more" most directly and makes a day with nothing reported visibly flat.</li>
+<li>Still no verdict ("improving") and no comparison; the "outside the usual range" line is unchanged.</li>
+</ul>
+</div>
+<script>
+const DATA = {"1": {"label": "Day 1", "rows": [["Cramping", "Moderate"], ["Fever or chills", "None"], ["Nausea", "Severe"], ["Tiredness", "Skipped"]]}, "2": {"label": "Day 2", "rows": [["Cramping", "Mild"], ["Fever or chills", "Mild"], ["Nausea", "None"], ["Tiredness", "Moderate"]]}, "3": {"label": "Today", "rows": [["Cramping", "Severe"], ["Fever or chills", "Mild"], ["Nausea", "Skipped"], ["Tiredness", "Severe"]]}};
+function show(u, d) {
+  document.querySelectorAll('.pt[data-u="'+u+'"]').forEach(g => g.classList.toggle('on', g.dataset.d == d));
+  const x = DATA[d];
+  let h = '<div class="h"><b>' + x.label.toUpperCase() + '</b><span></span></div>';
+  x.rows.forEach(([n, v]) => { h += '<div class="r">' + n + '<i class="' + (v === 'None' || v === 'Skipped' ? '' : 's') + '">' + v + '</i></div>'; });
+  if (d == 3) h += '<div class="chg">change today\'s answers →</div>';
+  document.getElementById('det-' + u).innerHTML = h;
+}
+document.querySelectorAll('.pt').forEach(g => {
+  g.addEventListener('click', () => show(g.dataset.u, g.dataset.d));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(g.dataset.u, g.dataset.d); } });
+});
+['line', 'bars'].forEach(u => show(u, 3));
+</script></div></body></html>

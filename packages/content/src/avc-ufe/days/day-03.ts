@@ -22,7 +22,7 @@ export const day03: DayContent = {
   ],
   "turn": "eating & energy",
   "back": "driving ✓ · showers ✓ · normal meals ✓",
-  "notYet": "lifting >10 lb <b>4d</b> · baths & pools <b>11d</b> · tampons <b>11d</b>",
+  "notYet": "lifting >10 lb <b>4d</b> · exercise <b>4d</b> · baths, pools, saunas & hot tubs <b>11d</b> · tampons <b>11d</b>",
   "meds": {
     "k": "SO FAR",
     "line": "3 of 6 doses taken · next: ibuprofen 800 at 1:00",

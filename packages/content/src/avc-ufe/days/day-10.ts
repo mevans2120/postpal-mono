@@ -21,7 +21,7 @@ export const day10: DayContent = {
   ],
   "turn": "going back to work",
   "back": "driving ✓ · showers ✓ · normal meals ✓ · lifting ✓ · exercise ✓",
-  "notYet": "baths & pools <b>4d</b> · tampons <b>4d</b>",
+  "notYet": "baths, pools, saunas & hot tubs <b>4d</b> · tampons <b>4d</b>",
   "meds": {
     "k": "TODAY",
     "line": "As needed only — ibuprofen if cramps flare",
@@ -49,7 +49,7 @@ export const day10: DayContent = {
     "back": "driving ✓ · showers ✓ · normal meals ✓ · lifting ✓ · exercise ✓",
     "notYet": [
       [
-        "Baths, pools & hot tubs",
+        "Baths, pools, saunas & hot tubs",
         "4 days — Feb 26"
       ],
       [

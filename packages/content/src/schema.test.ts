@@ -1,7 +1,8 @@
 import {
   CopyString, MetaSchema,
   InterpreterSchema, MedRailSchema, CanCantSchema, CycleSchema, NextSchema,
-  DayContentSchema, OnboardingSchema, ONBOARDING_TOKENS
+  DayContentSchema, OnboardingSchema, ONBOARDING_TOKENS,
+  ProcedureContentSchema, SEVERITY_COUNT
 } from './schema';
 
 describe('CopyString', () => {
@@ -162,5 +163,66 @@ describe('OnboardingSchema', () => {
   });
   it('exports the allowed tokens', () => {
     expect(ONBOARDING_TOKENS).toEqual(['firstName', 'procedureDate']);
+  });
+});
+
+const validMeta = {
+  id: 'avc-ufe',
+  clinic: 'Advanced Vascular Centers',
+  procedure: 'Uterine fibroid embolization (UFE)',
+  contactName: 'Carrie, PA-C',
+  selfCareDefault: 'Try what is on today’s page.',
+  emergencyLine: 'Sudden severe pain? <b>Call 911.</b>'
+};
+
+describe('check-in symptoms', () => {
+  const symptoms = { cramping: { label: 'Cramping' }, nausea: { label: 'Nausea' } };
+
+  it('accepts a day with symptoms, ranges and interpreter links', () => {
+    const base = validDay();
+    const day = { ...base, checkin: { symptoms: [
+      { id: 'cramping', usual: [1, 3] },
+      { id: 'nausea', interpreter: Object.keys(base.interpreters)[0] }
+    ] } };
+    expect(() => DayContentSchema.parse(day)).not.toThrow();
+  });
+
+  it('rejects a usual range outside None..Severe or inverted', () => {
+    for (const usual of [[-1, 2], [0, SEVERITY_COUNT], [2, 1]]) {
+      const day = { ...validDay(), checkin: { symptoms: [{ id: 'cramping', usual }] } };
+      expect(() => DayContentSchema.parse(day)).toThrow();
+    }
+  });
+
+  it('rejects an interpreter link with no matching interpreter', () => {
+    const day = { ...validDay(), checkin: { symptoms: [{ id: 'cramping', interpreter: 'Nope' }] } };
+    expect(() => DayContentSchema.parse(day)).toThrow(/no matching interpreter/);
+  });
+
+  it('rejects a duplicate symptom on one day', () => {
+    const day = { ...validDay(), checkin: { symptoms: [{ id: 'cramping' }, { id: 'cramping' }] } };
+    expect(() => DayContentSchema.parse(day)).toThrow(/duplicate symptom/);
+  });
+
+  it('accepts a procedure whose day symptoms are all in the catalogue', () => {
+    const day = { ...validDay(), checkin: { symptoms: [{ id: 'cramping', usual: [1, 3] }, { id: 'nausea' }] } };
+    expect(() => ProcedureContentSchema.parse({ meta: validMeta, symptoms, days: { 1: day } })).not.toThrow();
+  });
+
+  it('rejects a day symptom missing from the procedure catalogue', () => {
+    const proc = { meta: validMeta, symptoms, days: { 1: { ...validDay(), checkin: { symptoms: [{ id: 'fever' }] } } } };
+    expect(() => ProcedureContentSchema.parse(proc)).toThrow(/unknown symptom \\?"fever\\?" on day 1/);  // Zod 4 JSON-escapes the quotes
+  });
+
+  it('a choice symptom: call options need a note, and it may not have a usual range', () => {
+    const site = { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true }] };
+    expect(() => ProcedureContentSchema.parse({ meta: validMeta, symptoms: { site }, days: { 1: validDay() } })).toThrow(/needs the clinic's note/);
+    const ok = { ...site, options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'Call today.' }] };
+    const day = { ...validDay(), checkin: { symptoms: [{ id: 'site', usual: [0, 1] }] } };
+    expect(() => ProcedureContentSchema.parse({ meta: validMeta, symptoms: { site: ok }, days: { 1: day } })).toThrow(/can't have a usual range/);
+  });
+
+  it('a procedure with no symptoms and no checkin still parses (demo-pae)', () => {
+    expect(() => ProcedureContentSchema.parse({ meta: validMeta, days: { 1: validDay() } })).not.toThrow();
   });
 });

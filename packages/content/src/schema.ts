@@ -64,6 +64,25 @@ export const NextSchema = z.object({
   label: z.string(), sub: z.string(), tone: ToneSchema, sheet: SheetKindSchema
 });
 
+/** None, Mild, Moderate, Severe → 0..3. Labels/descriptions are UI copy (@postpal/ui severity.ts). */
+export const SEVERITY_COUNT = 4;
+const Level = z.number().int().min(0).max(SEVERITY_COUNT - 1);
+
+/** An answer of a choice symptom (D8). `call` = her clinic asks her to call today; `note` is the clinic's instruction. */
+export const SymptomOptionSchema = z.object({ label: z.string(), call: z.boolean().optional(), note: CopyString.optional() })
+  .refine((o) => !o.call || o.note != null, { message: 'a call option needs the clinic\'s note' });
+/** No `options` = the None..Severe scale. With `options`, answers are option indexes (0 = the "fine" answer). */
+export const SymptomSchema = z.object({ label: z.string(), options: z.array(SymptomOptionSchema).min(2).max(6).optional() });
+
+export const CheckinSymptomSchema = z.object({
+  id: z.string(),
+  /** Inclusive usual range for this day, from the clinic. Absent = no range check shown. */
+  usual: z.tuple([Level, Level]).refine(([lo, hi]) => lo <= hi, { message: 'usual range is inverted' }).optional(),
+  /** Interpreter key on the same day; the "outside the usual" line links to it. */
+  interpreter: z.string().optional()
+});
+export const CheckinSchema = z.object({ symptoms: z.array(CheckinSymptomSchema).min(1) });
+
 /**
  * Sentinel chip labels that route by identity rather than an interpreter (both
  * the user-facing label and the value passed to chooseChip). Single-sourced here
@@ -90,6 +109,7 @@ export const DayContentSchema = z.object({
   medrail: MedRailSchema.optional(),
   cancant: CanCantSchema.optional(),
   cycle: CycleSchema.optional(),
+  checkin: CheckinSchema.optional(),
   interpreters: z.record(z.string(), InterpreterSchema)
 }).superRefine((day, ctx) => {
   for (const chip of day.chips) {
@@ -105,6 +125,13 @@ export const DayContentSchema = z.object({
   }
   if (day.back == null && day.notYet == null) {
     ctx.addIssue({ code: 'custom', message: 'day has neither "back" nor "notYet" — the can/can’t chapter would render bare' });
+  }  const seen = new Set<string>();
+  for (const s of day.checkin?.symptoms ?? []) {
+    if (seen.has(s.id)) ctx.addIssue({ code: 'custom', message: `duplicate symptom "${s.id}"` });
+    seen.add(s.id);
+    if (s.interpreter && !day.interpreters[s.interpreter]) {
+      ctx.addIssue({ code: 'custom', message: `symptom "${s.id}" links to "${s.interpreter}", which has no matching interpreter` });
+    }
   }
 });
 
@@ -133,8 +160,22 @@ export type Onboarding = z.infer<typeof OnboardingSchema>;
 
 export const ProcedureContentSchema = z.object({
   meta: MetaSchema,
+  /** Procedure-level symptom catalogue (D4): labels outlive the day that asked. */
+  symptoms: z.record(z.string(), SymptomSchema).optional(),
   days: z.record(z.string(), DayContentSchema),
   onboarding: OnboardingSchema.optional()
+}).superRefine((proc, ctx) => {
+  for (const [n, day] of Object.entries(proc.days)) {
+    for (const s of day.checkin?.symptoms ?? []) {
+      const symptom = proc.symptoms?.[s.id];
+      if (!symptom) {
+        ctx.addIssue({ code: 'custom', message: `unknown symptom "${s.id}" on day ${n}` });
+      } else if (symptom.options && s.usual) {
+        // Choice symptoms flag through `call`, not a range.
+        ctx.addIssue({ code: 'custom', message: `symptom "${s.id}" has its own answers, so it can't have a usual range` });
+      }
+    }
+  }
 });
 
 export type Meta = z.infer<typeof MetaSchema>;
@@ -146,5 +187,8 @@ export type Cycle = z.infer<typeof CycleSchema>;
 export type MedsLine = z.infer<typeof MedsLineSchema>;
 export type Next = z.infer<typeof NextSchema>;
 export type SheetKind = z.infer<typeof SheetKindSchema>;
+export type Symptom = z.infer<typeof SymptomSchema>;
+export type CheckinSymptom = z.infer<typeof CheckinSymptomSchema>;
+export type Checkin = z.infer<typeof CheckinSchema>;
 export type DayContent = z.infer<typeof DayContentSchema>;
 export type ProcedureContent = z.infer<typeof ProcedureContentSchema>;

@@ -92,7 +92,8 @@ function dayFlags(
   return flags;
 }
 
-/** "Your symptoms: day 1 moderate cramping, severe nausea, more than usual, note: sore shoulder; day 2 no check-in; today nothing reported". */
+/** "Your symptoms: day 1 moderate cramping, severe nausea (more than usual), note: sore shoulder; day 2 no check-in; today nothing reported".
+ *  A flag sits in parentheses right after its answer, so it can't be heard as the next symptom. */
 function spokenSummary(
   days: number[], today: number, answers: Record<number, DayAnswers>, content: ProcedureContent
 ): string {
@@ -108,7 +109,7 @@ function spokenSummary(
       const answer = answerLabel(ans.symptoms[id], symptom);
       const flag = flags[id];
       const said = symptom.options ? `${label} ${answer}` : `${answer} ${label}`;
-      return flag ? `${said}, ${FLAG_TEXT[flag.kind]}` : said;
+      return flag ? `${said} (${FLAG_TEXT[flag.kind]})` : said;
     });
     const note = ans.note ? `, note: ${ans.note}` : '';
     return `${name} ${reported.length ? reported.join(', ') : 'nothing reported'}${note}`;
@@ -273,17 +274,24 @@ export function HistoryChart({ content }: HistoryChartProps) {
               const chip = SYMPTOM_CHIPS[order.indexOf(id)] ?? 'bg-line';
               const answer = answerLabel(v, symptom);
               const weight = on ? 'font-sans-bold' : quiet && !flag ? 'font-sans' : 'font-sans-semibold';
+              const link = flag?.kind === 'above' ? flag.interpreter : undefined;
               return (
                 // The under-row lines sit beside the row's Pressable, not inside it,
                 // so the link stays its own VoiceOver stop and tap target.
                 <View key={id} className={cn(i < rows.length - 1 && 'border-b border-line')}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${label}: follow across days`}
+                    accessibilityLabel={label}
+                    accessibilityHint="Follows it across the days"
                     accessibilityValue={{ text: flag ? `${answer}, ${FLAG_TEXT[flag.kind]}` : answer }}
                     accessibilityState={{ selected: on }}
                     onPress={() => setFollowed((f) => (f === id ? null : id))}
-                    className="min-h-11 flex-row items-center justify-between py-[7px]"
+                    // With a link below, the row's content sits low so it reads with the link;
+                    // both keep their own 44pt height and never overlap.
+                    className={cn(
+                      'min-h-11 flex-row justify-between pt-[7px]',
+                      link ? 'items-end pb-1' : 'items-center pb-[7px]'
+                    )}
                   >
                     <View className="flex-row items-center">
                       <View className={cn('mr-1.5 h-[9px] w-[9px] rounded-[2px]', chip)} />
@@ -301,19 +309,18 @@ export function HistoryChart({ content }: HistoryChartProps) {
                     </Text>
                   </Pressable>
                   {/* Under-row lines, indented to the label (9px chip + 6px gap). */}
-                  {flag?.kind === 'call' ? (
+                  {flag?.kind === 'call' && flag.note ? (
                     <Text className="-mt-1 pb-[7px] pl-[15px] font-sans text-[11.5px] leading-[16px] text-clay-deep">
                       {flag.note}
                     </Text>
                   ) : null}
-                  {flag?.kind === 'above' && flag.interpreter ? (
+                  {link ? (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`What your clinic says about ${label.toLowerCase()}`}
-                      onPress={() => openSheet('interpreter', { key: flag.interpreter })}
-                      // 16px line + py-1 + 10px slop above and below: a 44pt target.
-                      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                      className="-mt-1 mb-1 self-start py-1 pl-[15px]"
+                      onPress={() => openSheet('interpreter', { key: link })}
+                      // A real 44pt target of its own, below the row: no slop reaching into it.
+                      className="min-h-11 justify-center self-start pl-[15px]"
                     >
                       <Text className="font-sans-bold text-[11.5px] leading-[16px] text-clay-deep">what your clinic says →</Text>
                     </Pressable>

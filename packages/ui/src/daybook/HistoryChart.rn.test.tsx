@@ -1,4 +1,5 @@
-import { screen, fireEvent } from '@testing-library/react-native';
+import { screen, fireEvent, within } from '@testing-library/react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { avcUfe } from '@postpal/content';
 import { colors } from '../../tokens';
 import { MIN_CHART_UNITS, symptomLoad, symptomsByDayFrom } from '../derive';
@@ -19,6 +20,17 @@ const renderChart = (today = 3, initialAnswers: Record<number, DayAnswers> = ans
 /** react-native-svg's Rect is a library host component with no role; find blocks by testID. */
 const opacityOf = (testID: string): unknown => screen.getByTestId(testID).props.opacity;
 
+/** A symptom row: labelled by the symptom, hinted with what a tap does. */
+const ROW_HINT = 'Follows it across the days';
+const row = (label: string) => screen.getByLabelText(label, { exact: true });
+/** The nearest host (native) ancestor: what a row and its under-row lines share. */
+const hostParent = (node: ReactTestInstance): ReactTestInstance | null => {
+  let up = node.parent;
+  while (up && typeof up.type !== 'string') up = up.parent;
+  return up;
+};
+const rowLabels = () => screen.queryAllByHintText(ROW_HINT).map((r) => r.props.accessibilityLabel as string);
+
 describe('HistoryChart', () => {
   it('shows one tappable day per answered day, today selected with its answers', () => {
     renderChart();
@@ -37,15 +49,7 @@ describe('HistoryChart', () => {
   it('lists the day in its check-in order with the answer for each', () => {
     // Day 3's content asks cramping, fever, nausea, tiredness…; these answers were stored out of order.
     renderChart(3, { ...answers, 3: { symptoms: { tiredness: 3, nausea: null, cramping: 3, fever: 1, site: 2 } } });
-    const rowLabels = () =>
-      screen.getAllByLabelText(/: follow across days$/).map((r) => r.props.accessibilityLabel as string);
-    expect(rowLabels()).toEqual([
-      'Cramping: follow across days',
-      'Fever or chills: follow across days',
-      'Nausea: follow across days',
-      'Tiredness: follow across days',
-      'Puncture site: follow across days'
-    ]);
+    expect(rowLabels()).toEqual(['Cramping', 'Fever or chills', 'Nausea', 'Tiredness', 'Puncture site']);
     expect(screen.getByText('severe · more than usual')).toBeTruthy(); // cramping, above day 3's [1, 2]
     expect(screen.getByText('severe')).toBeTruthy(); // tiredness, inside day 3's [1, 3]
     expect(screen.getByText('mild')).toBeTruthy();
@@ -54,12 +58,7 @@ describe('HistoryChart', () => {
     expect(screen.getByText('swelling or a lump · call your clinic')).toBeTruthy();
     // Day 2 has no content, so its rows fall back to the order they were answered in.
     fireEvent.press(screen.getByLabelText('Day 2: show answers'));
-    expect(rowLabels()).toEqual([
-      'Cramping: follow across days',
-      'Fever or chills: follow across days',
-      'Nausea: follow across days',
-      'Tiredness: follow across days'
-    ]);
+    expect(rowLabels()).toEqual(['Cramping', 'Fever or chills', 'Nausea', 'Tiredness']);
   });
 
   it('tapping an earlier day shows that day, without a change link', () => {
@@ -81,7 +80,7 @@ describe('HistoryChart', () => {
     renderChart();
     expect(
       screen.getByLabelText(
-        'Your symptoms: day 1 moderate cramping, severe nausea, more than usual; day 2 mild cramping, mild fever or chills, moderate tiredness; today severe cramping, more than usual, mild fever or chills, severe tiredness'
+        'Your symptoms: day 1 moderate cramping, severe nausea (more than usual); day 2 mild cramping, mild fever or chills, moderate tiredness; today severe cramping (more than usual), mild fever or chills, severe tiredness'
       )
     ).toBeTruthy();
   });
@@ -89,7 +88,7 @@ describe('HistoryChart', () => {
   it('the spoken summary says when her clinic asks her to call', () => {
     renderChart(1, { 1: { symptoms: { cramping: 2, site: 2 } } });
     expect(
-      screen.getByLabelText('Your symptoms: today moderate cramping, puncture site swelling or a lump, call your clinic')
+      screen.getByLabelText('Your symptoms: today moderate cramping, puncture site swelling or a lump (call your clinic)')
     ).toBeTruthy();
   });
 
@@ -100,14 +99,33 @@ describe('HistoryChart', () => {
     expect(value.props.className).toContain('font-sans-semibold');
     expect(screen.getAllByText('what your clinic says →')).toHaveLength(1); // fever and tiredness sit inside their ranges
     const link = screen.getByLabelText('What your clinic says about cramping');
-    expect(link.props.hitSlop).toMatchObject({ top: 10, bottom: 10 });
     fireEvent.press(link);
     expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more' } });
     // the link is its own target: the row was not followed
-    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityState).toMatchObject({ selected: false });
+    expect(row('Cramping').props.accessibilityState).toMatchObject({ selected: false });
     // tapping the row itself still follows the symptom
-    fireEvent.press(screen.getByLabelText('Cramping: follow across days'));
-    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(row('Cramping'));
+    expect(row('Cramping').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('the link is its own 44pt target below the row, not reaching into it', () => {
+    renderChart();
+    const link = screen.getByLabelText('What your clinic says about cramping');
+    // Real height rather than slop, and no negative margin pulling it up over the row.
+    expect(link.props.className).toEqual(expect.stringContaining('min-h-11'));
+    expect(link.props.className).toEqual(expect.stringContaining('justify-center'));
+    expect(link.props.className).toEqual(expect.stringContaining('self-start'));
+    expect(link.props.className).toEqual(expect.stringContaining('pl-[15px]'));
+    expect(link.props.className).not.toMatch(/(^|\s)-m[ty]?-/);
+    expect(link.props.hitSlop).toBeUndefined();
+    // A sibling of the row, not nested in it, so neither target contains the other.
+    const cramping = row('Cramping');
+    expect(within(cramping).queryByText('what your clinic says →')).toBeNull();
+    expect(hostParent(cramping) === hostParent(link)).toBe(true);
+    expect(cramping.props.className).toContain('min-h-11');
+    // The row sits its content low to read with the link; a row without one stays centred.
+    expect(cramping.props.className).toContain('items-end');
+    expect(row('Fever or chills').props.className).toContain('items-center');
   });
 
   it('a row above the range with no interpreter has no link', () => {
@@ -136,6 +154,19 @@ describe('HistoryChart', () => {
     expect(screen.queryByRole('button', { name: /^Call/ })).toBeNull();
   });
 
+  it('a call answer without a note adds no empty line under the row', () => {
+    const site = avcUfe.symptoms!.site;
+    const options = site.options!.map((o, i) => (i === 2 ? { ...o, note: '' } : o));
+    const content = { ...avcUfe, symptoms: { ...avcUfe.symptoms, site: { ...site, options } } };
+    renderWithStore(1, <HistoryChart content={content} />, {
+      initialAnswers: { 1: { symptoms: { site: 2 } } },
+      symptomsByDay
+    });
+    expect(screen.getByText('swelling or a lump · call your clinic')).toBeTruthy();
+    // The row's container holds the row alone: no empty Text after it.
+    expect(hostParent(row('Puncture site'))?.children).toHaveLength(1);
+  });
+
   it("an earlier day in front shows that day's flags and links", () => {
     const store = renderChart();
     fireEvent.press(screen.getByLabelText('Day 1: show answers'));
@@ -147,8 +178,9 @@ describe('HistoryChart', () => {
 
   it('each row reads its answer to VoiceOver', () => {
     renderChart();
-    expect(screen.getByLabelText('Cramping: follow across days').props.accessibilityValue).toEqual({ text: 'severe, more than usual' });
-    expect(screen.getByLabelText('Nausea: follow across days').props.accessibilityValue).toEqual({ text: 'skipped' });
+    expect(row('Cramping').props.accessibilityHint).toBe(ROW_HINT);
+    expect(row('Cramping').props.accessibilityValue).toEqual({ text: 'severe, more than usual' });
+    expect(row('Nausea').props.accessibilityValue).toEqual({ text: 'skipped' });
   });
 
   it('day 1 shows one column, and no follow hint until there are two checked-in days', () => {
@@ -201,7 +233,7 @@ describe('HistoryChart', () => {
     expect(screen.getByText('No check-in this day.')).toBeTruthy();
     expect(screen.queryByText('Tap a symptom to follow it across the days.')).toBeNull();
     expect(screen.queryByText("change today's answers →")).toBeNull();
-    expect(screen.queryByLabelText(/follow across days/)).toBeNull();
+    expect(rowLabels()).toEqual([]);
     expect(screen.queryByText(/missed/i)).toBeNull();
   });
 
@@ -217,21 +249,20 @@ describe('HistoryChart', () => {
 
   it('tapping a symptom row follows it across days', () => {
     renderChart();
-    const row = screen.getByLabelText('Tiredness: follow across days');
-    fireEvent.press(row);
-    expect(screen.getByLabelText('Tiredness: follow across days').props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(row('Tiredness'));
+    expect(row('Tiredness').props.accessibilityState).toMatchObject({ selected: true });
     expect(opacityOf('block-2-tiredness')).toBe(1);
     expect(opacityOf('block-3-tiredness')).toBe(1);
     expect(opacityOf('block-3-cramping')).toBe(0.14);
     expect(opacityOf('block-1-cramping')).toBe(0.14);
-    fireEvent.press(screen.getByLabelText('Tiredness: follow across days'));
+    fireEvent.press(row('Tiredness'));
     expect(opacityOf('block-3-cramping')).toBe(1);
     expect(opacityOf('block-2-tiredness')).toBe(0.32);
   });
 
   it('tapping a day stops following the symptom', () => {
     renderChart(4, { 1: answers[1], 2: answers[2], 4: answers[3] });
-    fireEvent.press(screen.getByLabelText('Tiredness: follow across days'));
+    fireEvent.press(row('Tiredness'));
     expect(opacityOf('block-4-cramping')).toBe(0.14);
     fireEvent.press(screen.getByLabelText('Day 3: no check-in'));
     // Day 3 is in front with no blocks; every other day is softened, the followed symptom included.

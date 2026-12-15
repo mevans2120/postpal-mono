@@ -13,12 +13,14 @@ export interface CheckInProps {
 /**
  * The check-in phase (prototype render lines 893–919). Calm budget: eyebrow,
  * the FULL hero (no hairline, no toggle), and the one ask — five faces. Nothing
- * else competes. Returning from a face-receipt tap keeps the chosen face
- * preselected (state.face survives).
+ * else competes.
+ *
+ * Interim stub (Task 5): the store no longer has a face (D0), so a face tap
+ * just steps past the current check-in step via rateSymptom(null). Task 6
+ * replaces this view with one symptom per screen.
  */
 export function CheckIn({ day }: CheckInProps) {
-  const face = useDaybook((s) => s.face);
-  const selectFace = useDaybook((s) => s.selectFace);
+  const rateSymptom = useDaybook((s) => s.rateSymptom);
 
   return (
     <>
@@ -31,25 +33,17 @@ export function CheckIn({ day }: CheckInProps) {
       <View className="mt-9">
         <Text className={typography.facelab}>HOW DOES TODAY FEEL?</Text>
         <View className="flex-row gap-2.5 mt-3.5">
-          {FACE_MOUTHS.map((_, i) => {
-            const sel = face === i;
-            return (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityLabel={FACE_LABELS[i]}
-                accessibilityState={{ selected: sel }}
-                onPress={() => selectFace(i)}
-                className={`flex-1 aspect-[1/1.18] bg-card border rounded-[18px] items-center justify-center ${
-                  sel
-                    ? 'border-clay shadow-[0_2px_8px_rgba(138,70,48,.12)]'
-                    : 'border-line shadow-[0_2px_8px_rgba(43,33,24,.05)]'
-                }`}
-              >
-                <FaceGlyph index={i} selected={sel} size="80%" />
-              </Pressable>
-            );
-          })}
+          {FACE_MOUTHS.map((_, i) => (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={FACE_LABELS[i]}
+              onPress={() => rateSymptom(null)}
+              className="flex-1 aspect-[1/1.18] bg-card border border-line rounded-[18px] items-center justify-center shadow-[0_2px_8px_rgba(43,33,24,.05)]"
+            >
+              <FaceGlyph index={i} selected={false} size="80%" />
+            </Pressable>
+          ))}
         </View>
         <View className="flex-row justify-between mt-2.5">
           <Text className="font-serif-italic text-[11.5px] text-mut">a good day</Text>

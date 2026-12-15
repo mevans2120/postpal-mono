@@ -2,9 +2,6 @@ import type { DayContent } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { HeroBlock } from './HeroBlock';
-import { Receipt } from '../primitives/Receipt';
-import { FaceGlyph } from '../primitives/FaceGlyph';
-import { faceReceiptText } from '../primitives/faces';
 import { renderCopy } from '../primitives/renderCopy';
 import { typography } from '../primitives/typography';
 import { useSettle, settleEntering } from '../primitives/useSettle';
@@ -16,57 +13,25 @@ export interface TodayPageProps {
 }
 
 /**
- * The page phase (prototype render lines 984–1060): hero + two receipts above
- * the fold, then the four question-led chapters. Chapters 2 and 3 shrink as the
- * recovery does — BACK/NOT YET lines drop when null, and the medicines chapter
- * disappears entirely once meds is null (day 20). Assumes state.face is set.
+ * The page phase (prototype render lines 984–1060): the hero, then the four
+ * question-led chapters. Chapters 2 and 3 shrink as the recovery does — BACK/NOT
+ * YET lines drop when null, and the medicines chapter disappears entirely once
+ * meds is null (day 20). The face and note receipts are gone (D0, D1); Task 8
+ * puts today's answers (card or chart) under the hero.
  */
 export function TodayPage({ day }: TodayPageProps) {
   const dayNum = useDaybook((s) => s.day);
   const phase = useDaybook((s) => s.phase);
-  const face = useDaybook((s) => s.face);
-  const note = useDaybook((s) => s.note);
   const logged = useDaybook((s) => s.logged[s.day] ?? 0);
-  const reopenCheckin = useDaybook((s) => s.reopenCheckin);
-  const reopenNoted = useDaybook((s) => s.reopenNoted);
   const openSheet = useDaybook((s) => s.openSheet);
   const settle = useSettle(dayNum, phase);
   const reduceMotion = useReducedMotion();
-
-  if (face === null) return null;
 
   const medsLine = deriveDayView(day, logged).medsLine;
 
   return (
     <>
       <HeroBlock day={day} className="mt-[30px]" />
-
-      {/* face receipt — reflects the selected face, tap to change how today feels */}
-      <Receipt
-        icon={<FaceGlyph index={face} selected size={30} />}
-        onActivate={reopenCheckin}
-        label="Change how today feels"
-        settle={settle}
-      >
-        Today feels: <Text className="font-serif-italic text-pine">{faceReceiptText(face)}</Text>
-      </Receipt>
-
-      {/* note receipt — the pine ✓ dot; the note renders as a plain string
-          child, never through renderCopy — the XSS-safe port of the
-          prototype's esc(). */}
-      <Receipt
-        icon={
-          <View className="w-[30px] h-[30px] rounded-full bg-pine-soft items-center justify-center">
-            <Text className="text-pine text-[15px] font-sans-bold">✓</Text>
-          </View>
-        }
-        onActivate={reopenNoted}
-        label="Change what you noted"
-        settle={settle}
-        delayMs={60}
-      >
-        Noted: <Text className="font-serif-italic text-pine">{note}</Text>
-      </Receipt>
 
       {/* chapter 1: the reading */}
       <Animated.View entering={settleEntering(settle, reduceMotion, 120)}>

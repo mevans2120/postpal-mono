@@ -26,26 +26,29 @@ const n10 = deriveDayView(getDay(avcUfe, 10), 0).next;
 const n20 = deriveDayView(getDay(avcUfe, 20), 0).next;
 
 describe('Daybook shell', () => {
-  it('renders the check-in for the initial day with the clay dose Next slot', () => {
+  // Interim (Task 5): Daybook does not pass symptomsByDay to the store yet
+  // (Task 8 does), so every day has nothing to ask and opens on today's page (D5).
+  it("renders today's page for the initial day with the clay dose Next slot", () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
 
     // no fake status line: the device's own status bar shows the time
     expect(screen.queryByText('9:41')).toBeNull();
-    expect(screen.getByText('HOW DOES TODAY FEEL?')).toBeTruthy();
+    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.queryByText('HOW DOES TODAY FEEL?')).toBeNull();
 
     const next = screen.getByLabelText(`Next: ${n5.label} — ${n5.sub}`);
     expect(next.props.className).toContain('bg-clay-fill');
     expect(screen.getByLabelText('Feeling something? Check a symptom')).toBeTruthy();
   });
 
-  it('day switcher moves to day 10 and lands on a fresh check-in with the pine milestone slot', () => {
+  it('day switcher moves to day 10 and lands on its page with the pine milestone slot', () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
 
     openSwitcher();
     fireEvent.press(screen.getByLabelText('Day 10'));
 
     expect(screen.getByText('DAY 10 · MORNING CHECK-IN')).toBeTruthy();
-    expect(screen.getByText('HOW DOES TODAY FEEL?')).toBeTruthy();
+    expect(screen.getByText("What's typical today")).toBeTruthy();
     const next = screen.getByLabelText(`Next: ${n10.label} — ${n10.sub}`);
     expect(next.props.className).toContain('bg-pine');
   });
@@ -58,14 +61,6 @@ describe('Daybook shell', () => {
 
     const next = screen.getByLabelText(`Next: ${n20.label} — ${n20.sub}`);
     expect(next.props.className).toContain('bg-pine');
-  });
-
-  it('picking a face advances the shell from check-in to the noted view', () => {
-    render(<Daybook content={avcUfe} initialDay={5} />);
-
-    fireEvent.press(screen.getByLabelText('an okay day'));
-
-    expect(screen.getByLabelText('Nothing new')).toBeTruthy();
   });
 });
 
@@ -81,7 +76,7 @@ describe('Daybook onboarding', () => {
     expect(screen.queryByLabelText('Feeling something? Check a symptom')).toBeNull();
   });
 
-  it('finishing lands on the day-1 check-in with the Next bar back', () => {
+  it('finishing lands on day 1 with the Next bar back', () => {
     render(<Daybook {...props} startWithOnboarding />);
     for (const cta of ['Continue', "Yes, that's right", 'Go to my Daybook']) {
       fireEvent.press(screen.getByRole('button', { name: cta }));

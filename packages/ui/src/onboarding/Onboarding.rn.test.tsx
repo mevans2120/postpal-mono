@@ -9,7 +9,10 @@ import { Onboarding } from './Onboarding';
 const patient = { firstName: 'Maya', procedureDate: '2027-02-12' };
 const today = new Date(2027, 1, 8);
 const mount = (p = patient) =>
-  renderWithStore(1, <Onboarding content={avcUfe} patient={p} today={today} />, { onboarding: true });
+  renderWithStore(1, <Onboarding content={avcUfe} patient={p} today={today} />, {
+    onboarding: true,
+    symptomsByDay: { 1: ['cramping'] } // day 1 has something to ask, so finishing opens the check-in
+  });
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Onboarding', () => {

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe, getDay } from '@postpal/content';
 import { renderWithStore } from '../test-utils';
 import { FACE_LABELS } from '../primitives/faces';
@@ -13,10 +13,13 @@ describe('CheckIn', () => {
     }
   });
 
-  it('pressing a face drives the store to noted with the matching face', () => {
-    const store = renderWithStore(1, <CheckIn day={getDay(avcUfe, 1)} />);
+  // Interim (Task 5): the store has no face any more; a tap skips the step.
+  // Task 6 rewrites this view and these tests.
+  it('pressing a face skips the only symptom and lands on the page', () => {
+    const store = renderWithStore(1, <CheckIn day={getDay(avcUfe, 1)} />, { symptomsByDay: { 1: ['cramping'] } });
     fireEvent.press(screen.getByLabelText('an okay day'));
-    expect(store.getState()).toMatchObject({ face: 2, phase: 'noted' });
+    expect(store.getState().phase).toBe('page');
+    expect(store.getState().answers[1]).toEqual({ symptoms: { cramping: null } });
   });
 
   it('calm budget — no note-taking UI competes with the face ask', () => {

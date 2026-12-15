@@ -1,44 +1,55 @@
 import { createDaybookStore } from './store';
 
-const CHIPS_D1 = ['Nothing new', 'Cramping is intense', 'Fever or chills', 'Nausea', 'Something else…'];
+const opts = { symptomsByDay: { 3: ['cramping', 'fever'] } };
+/** Every day the kept tests visit asks something, so each opens on the check-in. */
+const everyDay = { symptomsByDay: { 1: ['cramping'], 3: ['cramping'], 5: ['cramping'], 10: ['cramping'] } };
 
 describe('daybook store', () => {
   it('starts a fresh check-in on day 5', () => {
-    const s = createDaybookStore(5).getState();
-    expect(s).toMatchObject({ day: 5, phase: 'checkin', face: null, note: null, sheet: null });
+    const s = createDaybookStore(5, everyDay).getState();
+    expect(s).toMatchObject({ day: 5, phase: 'checkin', checkinStep: 0, sheet: null });
   });
-  it('selectFace advances checkin → noted', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(2);
-    expect(store.getState()).toMatchObject({ face: 2, phase: 'noted' });
+  it('steps through each symptom to the page, recording answers', () => {
+    const s = createDaybookStore(3, opts);
+    expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
+    s.getState().rateSymptom(3);
+    expect(s.getState().checkinStep).toBe(1);
+    s.getState().rateSymptom(null);            // skip the last one
+    expect(s.getState().phase).toBe('page');
+    expect(s.getState().answers[3]).toEqual({ symptoms: { cramping: 3, fever: null } });
   });
-  it('"Nothing new" records the note and lands on the page', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(0);
-    store.getState().chooseChip('Nothing new');
-    expect(store.getState()).toMatchObject({ note: 'nothing new', phase: 'page', sheet: null });
+  it('a day with no symptoms opens straight on the page', () => {
+    expect(createDaybookStore(5, opts).getState().phase).toBe('page');
   });
-  it('a symptom chip opens the interpreter BEFORE recording anything', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(3);
-    store.getState().chooseChip('Fever or chills');
-    expect(store.getState().phase).toBe('noted');           // not advanced yet
-    expect(store.getState().note).toBeNull();
-    expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Fever or chills', origin: 'chips' } });
+  it('reopenCheckin returns to step 0 with answers kept', () => {
+    const s = createDaybookStore(3, opts);
+    s.getState().rateSymptom(2); s.getState().rateSymptom(1);
+    s.getState().reopenCheckin();
+    expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
+    expect(s.getState().answers[3].symptoms.cramping).toBe(2);
   });
-  it('resolving a chip-opened interpreter records the note lowercased and advances', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(3);
-    store.getState().chooseChip('Fever or chills');
-    store.getState().resolveInterpreter();
-    expect(store.getState()).toMatchObject({ note: 'fever or chills', phase: 'page', sheet: null });
+  it('answers survive switchDay and finishOnboarding; initialAnswers seed them', () => {
+    const s = createDaybookStore(3, { ...opts, initialAnswers: { 1: { symptoms: { cramping: 2 } } } });
+    s.getState().switchDay(5);
+    s.getState().startOnboarding(); s.getState().finishOnboarding();
+    expect(s.getState().answers[1].symptoms.cramping).toBe(2);
   });
-  it('a feel-opened interpreter resolves without recording', () => {
-    const store = createDaybookStore(1);
-    store.getState().openSheet('interpreter', { key: 'Nausea', origin: 'feel' });
-    store.getState().resolveInterpreter();
-    expect(store.getState().note).toBeNull();
-    expect(store.getState().sheet).toBeNull();
+  it('setNote stores a trimmed note on today, survives a re-check-in, and clears with an empty string', () => {
+    const s = createDaybookStore(3, opts);
+    s.getState().rateSymptom(1); s.getState().rateSymptom(0);
+    s.getState().setNote('  sore shoulder from lying flat ');
+    expect(s.getState().answers[3].note).toBe('sore shoulder from lying flat');
+    s.getState().reopenCheckin(); s.getState().rateSymptom(2); s.getState().rateSymptom(0);
+    expect(s.getState().answers[3].note).toBe('sore shoulder from lying flat');
+    s.getState().setNote('');
+    expect(s.getState().answers[3].note).toBeUndefined();
+  });
+  it('chips from the feel sheet open the interpreter; resolving just closes', () => {
+    const s = createDaybookStore(3, opts);
+    s.getState().chooseChip('Cramping more');
+    expect(s.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more', origin: 'feel' } });
+    s.getState().resolveInterpreter();
+    expect(s.getState().sheet).toBeNull();
   });
   it('escalate swaps the open interpreter in place', () => {
     const store = createDaybookStore(1);
@@ -46,29 +57,12 @@ describe('daybook store', () => {
     store.getState().escalateInterpreter();
     expect(store.getState().sheet!.payload).toMatchObject({ key: 'Nausea', escalated: true });
   });
-  it('"Something else…" opens the inline input; submitNote records free text', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(1);
-    store.getState().chooseChip('Something else…');
-    expect(store.getState().noteInputOpen).toBe(true);
-    store.getState().submitNote('left hip aches');
-    expect(store.getState()).toMatchObject({ note: 'left hip aches', phase: 'page', noteInputOpen: false });
-  });
-  it("'Something else…' only opens the note input in the noted phase (prototype line 828)", () => {
-    const store = createDaybookStore(1);
-    // checkin phase — e.g. reached via the feel sheet's Something else… chip
-    store.getState().chooseChip('Something else…');
-    expect(store.getState().noteInputOpen).toBe(false);
-    store.getState().selectFace(2);
-    store.getState().chooseChip('Something else…');
-    expect(store.getState().noteInputOpen).toBe(true);
-  });
   it('switchDay resets to a fresh check-in and closes any sheet', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(0);
+    const store = createDaybookStore(1, everyDay);
+    store.getState().rateSymptom(0);
     store.getState().openSheet('medrail', null);
     store.getState().switchDay(10);
-    expect(store.getState()).toMatchObject({ day: 10, phase: 'checkin', face: null, note: null, sheet: null });
+    expect(store.getState()).toMatchObject({ day: 10, phase: 'checkin', checkinStep: 0, sheet: null });
   });
   it('logDose counts per day and survives nothing else', () => {
     const store = createDaybookStore(1);
@@ -78,16 +72,6 @@ describe('daybook store', () => {
     store.getState().switchDay(3);
     expect(store.getState().logged[3] ?? 0).toBe(0);   // per-day counts, day switch doesn't clear (session-scope)
   });
-  it('receipt taps reopen earlier phases with state preserved', () => {
-    const store = createDaybookStore(1);
-    store.getState().selectFace(4);
-    store.getState().chooseChip('Nothing new');
-    store.getState().reopenCheckin();
-    expect(store.getState()).toMatchObject({ phase: 'checkin', face: 4 });   // preselected (line 895)
-    store.getState().selectFace(4);
-    store.getState().reopenNoted();
-    expect(store.getState().phase).toBe('noted');
-  });
 });
 
 describe('onboarding', () => {
@@ -96,7 +80,7 @@ describe('onboarding', () => {
       .toMatchObject({ phase: 'onboard', onboardStep: 0, detailsFlagged: false, day: 1 });
   });
   it('defaults to the check-in (existing behavior unchanged)', () => {
-    expect(createDaybookStore(5).getState()).toMatchObject({ phase: 'checkin', onboardStep: 0 });
+    expect(createDaybookStore(5, everyDay).getState()).toMatchObject({ phase: 'checkin', onboardStep: 0 });
   });
   it('nextOnboardStep advances and clamps at the last step', () => {
     const store = createDaybookStore(1, { onboarding: true });
@@ -110,9 +94,9 @@ describe('onboarding', () => {
     expect(store.getState()).toMatchObject({ onboardStep: 1, detailsFlagged: true });
   });
   it('finishOnboarding lands on a fresh day-1 check-in', () => {
-    const store = createDaybookStore(5, { onboarding: true });
+    const store = createDaybookStore(5, { ...everyDay, onboarding: true });
     store.getState().finishOnboarding();
-    expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1, face: null, onboardStep: 0 });
+    expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1, checkinStep: 0, onboardStep: 0 });
   });
   it('detailsFlagged survives finishing onboarding and switching days', () => {
     const store = createDaybookStore(1, { onboarding: true });
@@ -130,8 +114,8 @@ describe('onboarding', () => {
     expect(store.getState().detailsFlagged).toBe(false);
   });
   it('startOnboarding re-enters from anywhere (dev Setup pill)', () => {
-    const store = createDaybookStore(10);
-    store.getState().selectFace(1);
+    const store = createDaybookStore(10, everyDay);
+    store.getState().rateSymptom(1);
     store.getState().startOnboarding();
     expect(store.getState()).toMatchObject({ phase: 'onboard', onboardStep: 0, detailsFlagged: false, sheet: null });
   });

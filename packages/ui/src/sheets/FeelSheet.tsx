@@ -11,8 +11,7 @@ export interface FeelSheetProps {
  * The "What are you feeling?" sheet (prototype feelHTML + its wiring, lines
  * 760–770, 822–836). The day's interpreter keys become chips that swap this
  * sheet's content to the interpreter (origin 'feel', so resolving just closes).
- * "Something else…" hands off to chooseChip — which opens the inline note input
- * only in the noted phase (store phase-guard) — then closes the sheet.
+ * "Something else…" hands off to chooseChip, which just closes the sheet.
  */
 export function FeelSheet({ day }: FeelSheetProps) {
   const openSheet = useDaybook((s) => s.openSheet);

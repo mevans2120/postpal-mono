@@ -12,7 +12,6 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { createDaybookStore, DaybookStoreContext, useDaybook } from '../store';
 import type { DaybookStore } from '../store';
 import { CheckIn } from './CheckIn';
-import { NotedView } from './NotedView';
 import { TodayPage } from './TodayPage';
 import { NextBar } from './NextBar';
 import { DaySwitcher } from './DaySwitcher';
@@ -38,13 +37,13 @@ export interface DaybookProps {
  *
  * In the `onboard` phase the body is the <Onboarding> view alone: it replaces
  * the scroll view, the Next bar, and the sheet host. Otherwise the body is
- * exactly one day view (check-in / noted / page), the Next bar, and the sheet
+ * exactly one day view (check-in / page), the Next bar, and the sheet
  * host. There is no in-app status line (the prototype's fake "9:41" + identity
  * row): the device's own status bar already shows the time.
  *
  * Phase dispatch mounts exactly ONE view — this one-view-per-phase model is
  * required for useSettle (its keyed first-render detection depends on the view
- * remounting on phase change), so we never keep all three mounted and toggle.
+ * remounting on phase change), so we never keep both mounted and toggle.
  */
 export function Daybook({
   content,
@@ -125,8 +124,6 @@ function DaybookBody({ content, patient, today }: DaybookBodyProps) {
       >
         {phase === 'checkin' ? (
           <CheckIn key={key} day={day} />
-        ) : phase === 'noted' ? (
-          <NotedView key={key} day={day} />
         ) : (
           <TodayPage key={key} day={day} />
         )}

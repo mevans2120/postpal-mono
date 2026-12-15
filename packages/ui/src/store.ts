@@ -31,7 +31,7 @@ export interface DaybookState {
   /** Answer the symptom at checkinStep (null = Skip), then step on or land on the page. */
   rateSymptom: (level: number | null) => void;
   toggleHero: () => void;
-  /** Back to step 0 of today's check-in; answers kept. */
+  /** Back to step 0 of today's check-in; answers kept. A day with nothing to ask stays on the page. */
   reopenCheckin: () => void;
   chooseChip: (chip: string) => void;
   /** Today's free-text note (D1); trimmed, '' clears it. */
@@ -88,7 +88,10 @@ export function createDaybookStore(initialDay: number, opts: DaybookStoreOptions
       });
     },
     toggleHero: () => set((s) => ({ heroExpanded: !s.heroExpanded })),
-    reopenCheckin: () => set({ phase: 'checkin', checkinStep: 0, heroExpanded: false }),
+    reopenCheckin: () => {
+      if (symptomsFor(get().day).length === 0) return;   // nothing to ask: stay on the page (D5)
+      set({ phase: 'checkin', checkinStep: 0, heroExpanded: false });
+    },
     chooseChip: (chip) => {
       // The chips live only on the "Feeling something?" sheet now (D1).
       if (chip === NOTHING_NEW || chip === SOMETHING_ELSE) set({ sheet: null });

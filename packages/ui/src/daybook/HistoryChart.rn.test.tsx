@@ -1,6 +1,6 @@
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe } from '@postpal/content';
-import { MIN_CHART_UNITS } from '../derive';
+import { MIN_CHART_UNITS, symptomsByDayFrom } from '../derive';
 import type { DayAnswers } from '../store';
 import { renderWithStore } from '../test-utils';
 import { HistoryChart, stackBlocks, chartUnit, PLOT_HEIGHT, BASELINE } from './HistoryChart';
@@ -11,8 +11,9 @@ const answers: Record<number, DayAnswers> = {
   3: { symptoms: { cramping: 3, fever: 1, nausea: null, tiredness: 3 } }
 };
 
+const symptomsByDay = symptomsByDayFrom(avcUfe);
 const renderChart = (today = 3, initialAnswers: Record<number, DayAnswers> = answers) =>
-  renderWithStore(today, <HistoryChart content={avcUfe} />, { initialAnswers });
+  renderWithStore(today, <HistoryChart content={avcUfe} />, { initialAnswers, symptomsByDay });
 
 /** react-native-svg's Rect is a library host component with no role; find blocks by testID. */
 const opacityOf = (testID: string): unknown => screen.getByTestId(testID).props.opacity;

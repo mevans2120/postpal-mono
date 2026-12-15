@@ -28,6 +28,17 @@ describe('daybook store', () => {
     expect(s.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
     expect(s.getState().answers[3].symptoms.cramping).toBe(2);
   });
+  it('reopenCheckin on a day with no symptoms stays on the page (D5)', () => {
+    const s = createDaybookStore(5, opts);
+    s.getState().reopenCheckin();
+    expect(s.getState()).toMatchObject({ phase: 'page', checkinStep: 0 });
+  });
+  it('rateSymptom with no symptom at the step lands on the page and records nothing', () => {
+    const s = createDaybookStore(5, opts);
+    s.getState().rateSymptom(2);
+    expect(s.getState().phase).toBe('page');
+    expect(s.getState().answers).toEqual({});
+  });
   it('answers survive switchDay and finishOnboarding; initialAnswers seed them', () => {
     const s = createDaybookStore(3, { ...opts, initialAnswers: { 1: { symptoms: { cramping: 2 } } } });
     s.getState().switchDay(5);

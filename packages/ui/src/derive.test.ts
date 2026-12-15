@@ -1,6 +1,7 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
-  rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange, callFlags
+  rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange, callFlags,
+  symptomsByDayFrom
 } from './derive';
 import type { DayAnswers } from './store';
 import { avcUfe, getDay } from '@postpal/content';
@@ -138,5 +139,20 @@ describe('check-in helpers', () => {
     ] } };
     const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
     expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
+  });
+});
+
+describe('symptomsByDayFrom', () => {
+  it("maps each day with a check-in to its symptom ids, in order; days without one are left out", () => {
+    const content = { days: {
+      1: { checkin: { symptoms: [{ id: 'cramping' }, { id: 'site' }] } },
+      2: {}
+    } };
+    expect(symptomsByDayFrom(content as never)).toEqual({ 1: ['cramping', 'site'] });
+  });
+  it('covers every AVC/UFE day', () => {
+    const m = symptomsByDayFrom(avcUfe);
+    expect(Object.keys(m).map(Number)).toEqual([1, 3, 5, 10, 20]);
+    expect(m[1]).toEqual(['cramping', 'fever', 'nausea', 'tiredness', 'site']);
   });
 });

@@ -64,14 +64,23 @@ export function CheckIn({ day, content }: CheckInProps) {
 
   return (
     <View className="flex-1">
-      <ScrollView key={step} className="flex-1" contentContainerClassName="grow px-6 pt-[26px] pb-4">
+      <ScrollView
+        key={step}
+        className="flex-1"
+        contentContainerClassName="grow px-6 pt-[26px] pb-4"
+        showsVerticalScrollIndicator={false}
+      >
         <Animated.View entering={settleEntering(true, reduceMotion)} className="flex-1">
           <Text className={typography.eyebrow}>
             {`${day.eyebrow} · ${step + 1} OF ${ids.length}`}
           </Text>
           {pill ? (
-            <View className="self-start rounded-full bg-pine-soft px-[11px] py-[5px] mt-3.5">
-              <Text className="font-sans-bold text-[11.5px] text-pine">{pill}</Text>
+            <View
+              accessible
+              accessibilityLabel={`Last answer: ${pill.label}, ${pill.answer}`}
+              className="self-start rounded-full bg-pine-soft px-[11px] py-[5px] mt-3.5"
+            >
+              <Text className="font-sans-bold text-[11.5px] text-pine">{`✓ ${pill.label}: ${pill.answer}`}</Text>
             </View>
           ) : null}
           <Text accessibilityRole="header" className="font-serif text-[26px] leading-[34px] text-ink mt-3">
@@ -106,7 +115,7 @@ export function CheckIn({ day, content }: CheckInProps) {
             accessibilityRole="button"
             accessibilityLabel="Skip"
             onPress={() => rateSymptom(null)}
-            className="self-center px-4 py-2 mt-2"
+            className="self-center min-h-[44px] justify-center px-4 py-2 mt-3.5"
           >
             <Text className="font-sans-bold text-[12.5px] text-mut">Skip</Text>
           </Pressable>
@@ -119,16 +128,16 @@ export function CheckIn({ day, content }: CheckInProps) {
   );
 }
 
-/** The pill for the previous answer, e.g. "✓ Cramping: moderate" / "✓ Cramping: skipped". */
+/** The pill for the previous answer, shown as e.g. "✓ Cramping: moderate" / "✓ Cramping: skipped". */
 function carryForward(
   prevId: string | undefined,
   catalogue: NonNullable<ProcedureContent['symptoms']>,
   symptoms: Record<string, number | null> | undefined
-): string | null {
+): { label: string; answer: string } | null {
   if (prevId === undefined || !symptoms || !(prevId in symptoms)) return null;
   const prev = catalogue[prevId];
   if (!prev) return null;
   const v = symptoms[prevId];
   const answer = v == null ? 'skipped' : (prev.options ?? SCALE)[v]?.label.toLowerCase();
-  return answer ? `✓ ${prev.label}: ${answer}` : null;
+  return answer ? { label: prev.label, answer } : null;
 }

@@ -2,13 +2,10 @@ import { AccessibilityInfo } from 'react-native';
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe, getDay } from '@postpal/content';
 import { renderWithStore } from '../test-utils';
+import { symptomsByDayFrom } from '../derive';
 import { CheckIn } from './CheckIn';
 
-// Daybook does not pass symptomsByDay yet (Task 8), so build it from content
-// the same way it will: each day's check-in symptom ids, in order.
-const symptomsByDay = Object.fromEntries(
-  Object.entries(avcUfe.days).map(([d, day]) => [Number(d), day.checkin?.symptoms.map((s) => s.id) ?? []])
-);
+const symptomsByDay = symptomsByDayFrom(avcUfe);
 
 const renderDay1 = () =>
   renderWithStore(1, <CheckIn day={getDay(avcUfe, 1)} content={avcUfe} />, { symptomsByDay });
@@ -38,6 +35,12 @@ describe('CheckIn', () => {
     expect(screen.getByText('DAY 1 · MORNING CHECK-IN · 2 OF 5')).toBeTruthy();
     expect(screen.getByText('✓ Cramping: moderate')).toBeTruthy();
     expect(store.getState().answers[1].symptoms.cramping).toBe(2);
+  });
+
+  it('the carry-forward pill is announced as the last answer', () => {
+    renderDay1();
+    fireEvent.press(screen.getByText('Moderate'));
+    expect(screen.getByLabelText('Last answer: Cramping, moderate')).toBeTruthy();
   });
 
   it('a skip carries forward as skipped', () => {

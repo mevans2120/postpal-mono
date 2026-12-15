@@ -5,16 +5,16 @@ import type { DaybookState, DaybookStore, DaybookStoreOptions } from './store';
 
 /**
  * Renders `ui` inside a fresh DaybookStoreContext for `day` and returns the
- * store, so a test can both drive it (store.getState().selectFace(...)) and
- * assert against the resulting render tree. Shared by Tasks 3–7.
+ * store, so a test can both drive it (store.getState().rateSymptom(...)) and
+ * assert against the resulting render tree.
  *
  * RNTL sets IS_REACT_ACT_ENVIRONMENT, so an external store mutation made
  * outside a React event is deferred until the next act() flush — a bare
- * `store.getState().selectFace(i)` would not reach the render tree before the
+ * `store.getState().rateSymptom(i)` would not reach the render tree before the
  * following assertion. The returned store therefore proxies getState() so
  * that invoking an action (any function-valued state field) runs inside
- * act(), flushing the subscribed re-render synchronously. Data fields (face,
- * phase, note, sheet…) pass through unchanged, so
+ * act(), flushing the subscribed re-render synchronously. Data fields (phase,
+ * checkinStep, answers, sheet…) pass through unchanged, so
  * `expect(store.getState()).toMatchObject(...)` still reads plain values.
  */
 export function renderWithStore(

@@ -1,4 +1,4 @@
-import type { DayContent, MedRail, Next, OnboardingToken, Symptom } from '@postpal/content';
+import type { DayContent, MedRail, Next, OnboardingToken, ProcedureContent, Symptom } from '@postpal/content';
 import type { DayAnswers } from './store';
 
 export interface DayView {
@@ -139,4 +139,13 @@ export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers):
     return level != null && rangeStatus(level, s.usual) === 'outside'
       ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
   });
+}
+
+/** Each day's check-in symptom ids, in order, for the store (DaybookStoreOptions.symptomsByDay). Days without a check-in are left out (D5). */
+export function symptomsByDayFrom(content: Pick<ProcedureContent, 'days'>): Record<number, string[]> {
+  return Object.fromEntries(
+    Object.entries(content.days).flatMap(([d, day]) =>
+      day.checkin ? [[Number(d), day.checkin.symptoms.map((s) => s.id)]] : []
+    )
+  );
 }

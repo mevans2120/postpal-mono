@@ -53,13 +53,15 @@ Concept 2 with three changes from feedback:
 Agreed with Jay: no overall-feeling question and no faces. The check-in asks only about the day's likely symptoms (`checkin-symptoms-only.html`). From day 2 the chart shows how much she reported each day, with a tap for each day's answers. Chart form: decided Dec 14 as stacked bars in muted per-symptom colours (see below). This replaces the feeling step and the faces-with-halo chart above.
 
 ## Flows over five days (Dec 14, 2026)
-`checkin-flows.html` shows the symptoms-only check-in over days 1–5 for two patients: a happy path that stays inside the usual range, and a call-the-clinic path with a lump at the puncture site on day 2 (a call trigger in AVC's UAE packet). A toggle switches every chart between bars and dots on a line, and frame 2d proposes a "Call Carrie, PA-C" button. Days 2 and 4, and every range, are placeholders.
+`checkin-flows.html` shows the symptoms-only check-in over days 1–5 for two patients: a happy path that stays inside the usual range, and a call-the-clinic path with a lump at the puncture site on day 2 (a call trigger in AVC's UAE packet). A toggle switches every chart between bars and dots on a line, and frame 2d proposes a "Call Carrie, PA-C" button (declined Dec 15: no call button; the call line stays words only). Days 2 and 4, and every range, are placeholders.
 - **Stacked bars:** `checkin-chart-stacked.html` shows Flow 2 day 5 as stacked bars: A (a validated colour per symptom, with a legend), A2 (tap a symptom to follow it across days), and B (one colour, blocks split by gaps).
 - **Stacked bars, calm:** `checkin-chart-stacked-calm.html` drops the bright colours. E uses a muted per-symptom palette (validated) with labels beside today's bar. Today's blocks are labelled beside the bar; C uses two alternating clay tones, and D uses neutral blocks where a tapped symptom turns clay.
 - **Stacked bars, muted (chosen):** `checkin-chart-stacked-final.html` keeps the muted per-symptom colours, drops the labels in the chart and the box around today. The day in front (today by default, or a tapped day) is in full colour; other days are softened.
 
 ## Days 6–20 (thinking, not in the build plan yet)
 Storyboard: `checkin-later-days.html` (day 10; day 20 asking first whether the period has started, then how heavy, with charts A and B; a day-20 call for passed tissue; day 24 handing off to the existing Cycle 1 check-in; and skipped days as empty slots).
+
+**Decided Dec 15:** chart A (the last 5 days, not the sideways scroll) and S2 (skipped days are empty slots in the last 5 calendar days).
 Content exists for days 1, 3, 5, 10 and 20 only. The build plan gives days 10 and 20 a check-in (day 10: cramping, tiredness, discharge; day 20: cramping, discharge), but the storyboards stop at day 5.
 
 1. **Which days ask.** Each content day's questions carry forward until the next content day: day 5's on days 5–9, day 10's on 10–19, day 20's from 20. She is asked every morning she opens the app, but the list shrinks, so a day-14 check-in is three taps.

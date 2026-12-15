@@ -58,13 +58,13 @@ describe('daybook store', () => {
   it('chips from the feel sheet open the interpreter; resolving just closes', () => {
     const s = createDaybookStore(3, opts);
     s.getState().chooseChip('Cramping more');
-    expect(s.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more', origin: 'feel' } });
+    expect(s.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more' } });
     s.getState().resolveInterpreter();
     expect(s.getState().sheet).toBeNull();
   });
   it('escalate swaps the open interpreter in place', () => {
     const store = createDaybookStore(1);
-    store.getState().openSheet('interpreter', { key: 'Nausea', origin: 'feel' });
+    store.getState().openSheet('interpreter', { key: 'Nausea' });
     store.getState().escalateInterpreter();
     expect(store.getState().sheet!.payload).toMatchObject({ key: 'Nausea', escalated: true });
   });

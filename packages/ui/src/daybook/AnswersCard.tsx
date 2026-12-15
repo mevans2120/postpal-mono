@@ -57,9 +57,14 @@ export function AnswersCard({ day, content }: AnswersCardProps) {
       {rows.map((s) => {
         const symptom = catalogue[s.id];
         const { text, strong } = answerText(ans?.symptoms[s.id] ?? null, symptom, s.usual, outside.has(s.id), dayNum);
+        const label = symptom?.label ?? s.id;
         return (
-          <View key={s.id} className="flex-row items-baseline justify-between gap-3 border-b border-line py-[9px]">
-            <Text className="font-sans text-[13px] text-mut">{symptom?.label ?? s.id}</Text>
+          <View
+            key={s.id}
+            accessible
+            accessibilityLabel={`${label}, ${text}`}
+            className="flex-row items-baseline justify-between gap-3 border-b border-line py-[9px]">
+            <Text className="font-sans text-[13px] text-mut">{label}</Text>
             <Text className={cn('shrink text-right font-serif-italic text-[13px]', strong ? 'text-clay-deep' : 'text-pine')}>
               {text}
             </Text>
@@ -71,7 +76,7 @@ export function AnswersCard({ day, content }: AnswersCardProps) {
         accessibilityLabel="Change today's answers"
         onPress={reopenCheckin}
         hitSlop={8}
-        className="self-end pt-1.5 pb-1"
+        className="min-h-11 justify-center self-end"
       >
         <Text className="font-sans-bold text-[11px] text-clay-deep">change →</Text>
       </Pressable>

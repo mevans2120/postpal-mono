@@ -8,7 +8,7 @@ export type Phase = 'onboard' | 'checkin' | 'page';
 /** Onboarding screens: welcome → details check → how it works. */
 export const ONBOARD_STEPS = 3;
 export type OpenSheetKind = SheetKind | 'interpreter' | 'feel';
-export interface SheetPayload { key?: string; origin?: 'feel'; escalated?: boolean }
+export interface SheetPayload { key?: string; escalated?: boolean }
 export interface OpenSheet { kind: OpenSheetKind; payload: SheetPayload | null }
 
 /** One day's check-in answers: symptom id → level (or option index); null = skipped. */
@@ -95,7 +95,7 @@ export function createDaybookStore(initialDay: number, opts: DaybookStoreOptions
     chooseChip: (chip) => {
       // The chips live only on the "Feeling something?" sheet now (D1).
       if (chip === NOTHING_NEW || chip === SOMETHING_ELSE) set({ sheet: null });
-      else set({ sheet: { kind: 'interpreter', payload: { key: chip, origin: 'feel' } } });
+      else set({ sheet: { kind: 'interpreter', payload: { key: chip } } });
     },
     setNote: (text) => set((s) => {
       const t = text.trim();

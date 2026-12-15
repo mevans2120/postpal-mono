@@ -6,7 +6,7 @@ import { useDaybook } from '../store';
 
 export interface HeroBlockProps {
   day: DayContent;
-  /** Outer-wrapper margin, e.g. "mt-[34px]" (noted) or "mt-[30px]" (page). */
+  /** Outer-wrapper margin, e.g. "mt-[30px]" on today's page. */
   className?: string;
 }
 

@@ -18,7 +18,13 @@ export function NoteRow({ text, onEdit }: NoteRowProps) {
       <Text className="font-sans text-[13px] text-mut">Note</Text>
       <Text className="flex-1 text-right font-sans text-[13px] text-ink">{text}</Text>
       {onEdit ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit your note" onPress={onEdit} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit your note"
+          onPress={onEdit}
+          hitSlop={8}
+          className="min-h-11 justify-center"
+        >
           <Text className="font-sans-bold text-[11px] text-clay-deep">edit</Text>
         </Pressable>
       ) : null}

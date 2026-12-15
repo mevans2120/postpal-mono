@@ -4,7 +4,7 @@
 
 **Goal:** Replace the one-tap face check-in with a symptoms-only check-in: one screen per likely symptom for the day (None / Mild / Moderate / Severe, or skip), landing straight on today's page. There is no overall-feeling question and there are no faces. From day 2, today's page charts how much she reported each day, and tapping a day shows its answers.
 
-**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the per-day load and history selection. The UI swaps `CheckIn` and the noted phase for symptom screens, swaps the receipts on today's page for an answers card or the history chart, and removes the face glyphs.
+**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the per-day load, and which days the chart shows (`chartDays`, with `isCheckedIn` deciding which of them count as answered). The UI swaps `CheckIn` and the noted phase for symptom screens, swaps the receipts on today's page for an answers card or the history chart, and removes the face glyphs.
 
 **Tech Stack:** Zod (`packages/content`), Zustand vanilla store, React Native + NativeWind, `react-native-svg` (already a dependency), Jest (`content`, `ui` node, `ui-rn` with jest-expo + RNTL).
 
@@ -246,7 +246,7 @@ export const SEVERITY = [
 **Step 1: Failing tests** (append to `derive.test.ts`):
 
 ```ts
-import { rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange } from './derive';
+import { rangeStatus, symptomLoad, symptomUnits, isCheckedIn, chartDays, outsideRange } from './derive';
 import type { DayAnswers } from './store';
 
 const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
@@ -285,12 +285,10 @@ it('symptomUnits stacks in catalogue order and leaves out zero answers', () => {
   ]);
   expect(symptomUnits(a({ site: 2 }), cat)).toEqual([{ id: 'site', units: 3, call: true }]);
 });
-it('historyDays: answered days up to today, last 5, ascending', () => {
-  const x = a({ cramping: 1 });
-  const ans = { 1: x, 2: x, 3: x, 5: x, 6: x, 7: x, 9: a({ cramping: null }) }; // a skip still counts as answered
-  expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
-  expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
-  expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
+it('isCheckedIn: once any symptom is answered or skipped', () => {
+  expect(isCheckedIn(undefined)).toBe(false);
+  expect(isCheckedIn(a({}))).toBe(false);
+  expect(isCheckedIn(a({ cramping: null }))).toBe(true); // a skip still counts as answered
 });
 it('chartDays: the last 5 calendar days up to today, never before day 1 (S2)', () => {
   expect(chartDays(2)).toEqual([1, 2]);
@@ -352,11 +350,9 @@ export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<st
   });
 }
 
-export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
-  Object.keys(answers).map(Number)
-    .filter((d) => d <= today && Object.keys(answers[d].symptoms).length > 0)
-    .sort((x, y) => x - y)
-    .slice(-max);
+/** A day counts as checked in once any symptom is answered or skipped (D6). */
+export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
+  !!ans && Object.keys(ans.symptoms).length > 0;
 
 /** The chart's columns (D6, S2): calendar days, so a day with no check-in is an empty slot. */
 export const chartDays = (today: number, max = 5): number[] =>
@@ -536,7 +532,7 @@ Chart form is decided (D7): stacked bars, muted per-symptom colours.
 - **Colours:** add seven tokens `sym-1` … `sym-7` to `tokens.js`: `#b5603f`, `#45ad8f`, `#b98a24`, `#7f9ce0`, `#bc5d84`, `#97bd5c`, `#7b60b5`. A symptom's colour is its position in the procedure's catalogue (first symptom `sym-1`, and so on), so a symptom keeps its colour every day; never cycle. This palette passed the dataviz validator (light mode) for colour-blind separation only because the details list names every block; keep the list. Add a content test that every catalogue has at most 7 symptoms.
 - **Columns:** one per day from `chartDays(today)`, evenly spaced, with labels `DAY n` and `TODAY` below (muted; pine for the day in front). No axis, gridlines, numbers, legend or labels in the plot.
 - **Bars:** 30px wide. Blocks come from `symptomUnits(ans, content.symptoms)`, bottom first. Each block is `units × unit` tall, where `unit = plotHeight / max(MIN_CHART_UNITS, largest load shown)`, with a 2px surface gap between blocks and rx 2. A `call` block gets a 1.5px ink outline. A day with nothing reported shows a 3px muted stub so it can still be tapped.
-- **A day with no check-in (S2, `checkin-later-days.html` S2/S4):** no bar; a small hollow ring (line colour, 1.5px) on the baseline, and its `DAY n` label one step lighter. It is still tappable (`accessibilityLabel="Day n: no check-in"`); its details panel reads `No check-in this day.` (muted), with no rows, no hint and no change link. The spoken summary reads "day n no check-in". Never call it missed.
+- **A day with no check-in (S2, `checkin-later-days.html` S2/S4):** no bar; a small hollow ring (`line-strong`, #cbbfb0, 1.2px) on the baseline, and its `DAY n` label one step lighter. It is still tappable (`accessibilityLabel="Day n: no check-in"`); its details panel reads `No check-in this day.` (muted), with no rows, no hint and no change link. The spoken summary reads "day n no check-in". Never call it missed.
 - **The day in front:** today on mount, or the tapped day. Its blocks are at full opacity; every other day's blocks are at 0.32. No ring or box.
 - **Tapping a day:** each day is a `Pressable` over its column, with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: show answers"`.
   - Absolute `top`/`left`, block heights and the colours come from computed geometry as inline `style`/SVG props. That's technically necessary (dynamic values), so add the justifying comment, as MedRailSheet does.
@@ -680,7 +676,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 2. Make sure Metro is running on 8081 (`lsof -i :8081`; reuse it if it is), then relaunch: `xcrun simctl terminate booted com.mevans212.app; xcrun simctl launch booted com.mevans212.app`.
 3. **Walk:**
    - Onboarding → day 1 check-in: 5 symptom screens (no feeling question, no faces; the 5th is the puncture site with its own answers), then today's page with the answers card.
-   - Re-check in on day 1 with "Swelling or a lump": the call line appears above everything else, with the clinic's note.
+   - Re-check in on day 1 with "Swelling or a lump": the call line appears above the range lines, with the clinic's note.
    - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
 4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.

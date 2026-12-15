@@ -90,6 +90,13 @@ describe('TodayPage', () => {
     expect(store.getState()).toMatchObject({ phase: 'checkin', checkinStep: 0 });
   });
 
+  it('each answers-card row is one VoiceOver stop reading label and value', () => {
+    renderPage(1, { 1: day1Answers });
+    const row = screen.getByLabelText('Cramping, moderate · usual for day 1');
+    expect(row.props.accessible).toBe(true);
+    expect(screen.getByLabelText('Tiredness, skipped').props.accessible).toBe(true);
+  });
+
   it('with two or more answered days shows the chart instead of the card', () => {
     renderPage(3, { 1: day1Answers, 3: { symptoms: { cramping: 1, fever: 0, nausea: 0, tiredness: 1, site: 0, constipation: 0 } } });
     expect(screen.getByText('Your symptoms so far')).toBeTruthy();
@@ -124,7 +131,7 @@ describe('TodayPage', () => {
     expect(screen.getByText('Severe cramping is outside the usual range for day 3.')).toBeTruthy();
     expect(screen.getAllByText(/is outside the usual range/)).toHaveLength(1);
     fireEvent.press(screen.getByLabelText(/What your clinic says/));
-    expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more', origin: 'feel' } });
+    expect(store.getState().sheet).toEqual({ kind: 'interpreter', payload: { key: 'Cramping more' } });
   });
 
   it('a flag without an interpreter is the sentence alone, with no link', () => {

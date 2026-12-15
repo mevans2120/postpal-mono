@@ -1,6 +1,6 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
-  rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange, callFlags,
+  rangeStatus, symptomLoad, symptomUnits, chartDays, outsideRange, callFlags,
   symptomsByDayFrom, isCheckedIn
 } from './derive';
 import type { DayAnswers } from './store';
@@ -117,13 +117,6 @@ describe('check-in helpers', () => {
       { id: 'site', units: 1, call: false }
     ]);
     expect(symptomUnits(a({ site: 2 }), cat)).toEqual([{ id: 'site', units: 3, call: true }]);
-  });
-  it('historyDays: answered days up to today, last 5, ascending', () => {
-    const x = a({ cramping: 1 });
-    const ans = { 1: x, 2: x, 3: x, 5: x, 6: x, 7: x, 9: a({ cramping: null }) }; // a skip still counts as answered
-    expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
-    expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
-    expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
   });
   it('isCheckedIn: once any symptom is answered or skipped', () => {
     expect(isCheckedIn(undefined)).toBe(false);

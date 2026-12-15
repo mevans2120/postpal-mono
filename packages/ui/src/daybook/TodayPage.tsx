@@ -29,8 +29,8 @@ const NO_ANSWERS: DayAnswers = { symptoms: {} };
  *
  * Today's answers are the answers card until she has answered two of the
  * chart's five days, then the history chart (D6); a day with nothing answered
- * today shows neither (D5). Call
- * lines (D8) come first, then one line per answer outside the day's usual range.
+ * today shows neither (D5). Call lines (D8) come first, then one line per
+ * answer outside the day's usual range.
  */
 export function TodayPage({ day, content }: TodayPageProps) {
   const dayNum = useDaybook((s) => s.day);
@@ -90,7 +90,7 @@ export function TodayPage({ day, content }: TodayPageProps) {
               key={item.id}
               accessibilityRole="button"
               accessibilityLabel={`${sentence} What your clinic says`}
-              onPress={() => openSheet('interpreter', { key: item.interpreter, origin: 'feel' })}
+              onPress={() => openSheet('interpreter', { key: item.interpreter })}
               className="mt-3 rounded-xl bg-clay-soft px-3 py-2.5"
             >
               {body}

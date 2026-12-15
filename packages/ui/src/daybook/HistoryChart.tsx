@@ -267,7 +267,7 @@ export function HistoryChart({ content }: HistoryChartProps) {
                 accessibilityRole="button"
                 accessibilityLabel="Change today's answers"
                 onPress={reopenCheckin}
-                className="mt-1.5 self-end py-1.5"
+                className="mt-1.5 min-h-11 justify-center self-end"
               >
                 <Text className="font-sans-bold text-[11px] text-clay-deep">change today's answers →</Text>
               </Pressable>

@@ -125,13 +125,6 @@ export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<st
 export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
   !!ans && Object.keys(ans.symptoms).length > 0;
 
-/** Days she has answered (any symptom answered or skipped), up to today, last `max`, ascending (D6). */
-export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
-  Object.keys(answers).map(Number)
-    .filter((d) => d <= today && isCheckedIn(answers[d]))
-    .sort((x, y) => x - y)
-    .slice(-max);
-
 /** The chart's columns (D6, S2): calendar days, so a day with no check-in is an empty slot. */
 export const chartDays = (today: number, max = 5): number[] =>
   Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);

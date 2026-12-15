@@ -3,7 +3,7 @@ import type { DayContent, ProcedureContent } from '@postpal/content';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { ProgressDots } from '../primitives/ProgressDots';
-import { typography } from '../primitives/typography';
+import { cn, typography } from '../primitives/typography';
 import { settleEntering } from '../primitives/useSettle';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
@@ -97,9 +97,10 @@ export function CheckIn({ day, content }: CheckInProps) {
                   accessibilityLabel={a.description ? `${a.label}, ${a.description}` : a.label}
                   accessibilityState={{ selected }}
                   onPress={() => rateSymptom(i)}
-                  className={`flex-1 min-h-[56px] max-h-[110px] flex-row items-center justify-between gap-3 rounded-2xl bg-card px-4 py-[13px] ${
+                  className={cn(
+                    'flex-1 min-h-[56px] max-h-[110px] flex-row items-center justify-between gap-3 rounded-2xl bg-card px-4 py-[13px]',
                     selected ? 'border-2 border-pine' : 'border border-line'
-                  }`}
+                  )}
                 >
                   <Text className="font-serif text-[18px] leading-[24px] text-ink">{a.label}</Text>
                   {a.description ? (

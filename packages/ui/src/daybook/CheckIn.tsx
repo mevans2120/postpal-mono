@@ -82,7 +82,8 @@ export function CheckIn({ day, content }: CheckInProps) {
     setPicked({ screen: screenKey, i });
     hold.current = setTimeout(() => {
       hold.current = null;
-      setPicked(null);
+      // No setPicked(null): the pick is tagged with its screen, so it can't show on
+      // the next one, and clearing it first could flash this answer unselected.
       rateSymptom(i);
     }, SELECT_HOLD_MS);
   };

@@ -63,6 +63,8 @@ Storyboard: `checkin-later-days.html` (day 10; day 20 asking first whether the p
 
 **Decided Dec 15:** chart A (the last 5 days, not the sideways scroll) and S2 (skipped days are empty slots in the last 5 calendar days).
 
+**Revised Dec 15 after the first simulator walk** (`docs/plans/2026-12-15-checkin-landing-revisions.md`): the chart from day 1 replaces the answers card; flags sit in the chart rows and only for answers above the usual range; no "Call Carrie" box; a tapped answer fills with a ✓ before the check-in moves on.
+
 Content exists for days 1, 3, 5, 10 and 20 only. The build plan gives days 10 and 20 a check-in (day 10: cramping, tiredness, discharge; day 20: cramping, discharge), but the storyboards stop at day 5.
 
 1. **Which days ask.** Each content day's questions carry forward until the next content day: day 5's on days 5–9, day 10's on 10–19, day 20's from 20. She is asked every morning she opens the app, but the list shrinks, so a day-14 check-in is three taps.

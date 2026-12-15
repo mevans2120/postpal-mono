@@ -97,6 +97,14 @@ export const day10: DayContent = {
     "quiet": "The daily schedule is done. Take something only if you need it.",
     "paired": null
   },
+  // PLACEHOLDER — needs clinic sign-off: every `usual` range below.
+  "checkin": {
+    "symptoms": [
+      { "id": "cramping", "usual": [0, 1], "interpreter": "Cramping twinges" },
+      { "id": "tiredness", "usual": [0, 2], "interpreter": "Still exhausted" },
+      { "id": "discharge", "usual": [0, 2], "interpreter": "Brown discharge" }
+    ]
+  },
   "interpreters": {
     "Still exhausted": {
       "tag": "EXPECTED AT DAY 10",

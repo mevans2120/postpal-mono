@@ -49,6 +49,13 @@ export const day20: DayContent = {
     ],
     "footnote": "Heavier for the first one or two cycles is common. This answer goes on your cycle page — the record Carrie reads before your follow-up."
   },
+  // PLACEHOLDER — needs clinic sign-off: every `usual` range below.
+  "checkin": {
+    "symptoms": [
+      { "id": "cramping", "usual": [0, 1] },
+      { "id": "discharge", "usual": [0, 1], "interpreter": "Discharge still here" }
+    ]
+  },
   "interpreters": {
     "First period — heavier": {
       "tag": "EXPECTED · CYCLES 1–2",

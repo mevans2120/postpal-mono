@@ -39,4 +39,10 @@ describe('AVC/UFE content instance', () => {
     expect(avcUfe.onboarding?.welcome.hero).toContain('{firstName}');
     expect(avcUfe.onboarding?.how.points).toHaveLength(3);
   });
+  it('every AVC/UFE day asks about at least one catalogued symptom', () => {
+    for (const day of Object.values(avcUfe.days)) {
+      expect(day.checkin?.symptoms.length).toBeGreaterThan(0);
+      for (const s of day.checkin!.symptoms) expect(avcUfe.symptoms![s.id]).toBeDefined();
+    }
+  });
 });

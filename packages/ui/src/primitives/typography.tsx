@@ -36,8 +36,6 @@ export const typography = {
   factK: 'font-sans-bold text-[10.5px] tracking-[1.26px] text-mut',
   /** The right-column fact value, e.g. an ahead item's v. */
   factV: 'font-serif text-[14px] text-ink',
-  /** Receipt row text (face/note receipts). */
-  receipt: 'font-serif text-[24.5px] leading-[32px]',
 } as const satisfies Record<string, string>;
 
 export type TypographyRole = keyof typeof typography;

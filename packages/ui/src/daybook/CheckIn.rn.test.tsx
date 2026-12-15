@@ -11,7 +11,7 @@ const renderDay1 = () =>
   renderWithStore(1, <CheckIn day={getDay(avcUfe, 1)} content={avcUfe} />, { symptomsByDay });
 
 describe('CheckIn', () => {
-  it('opens on the first symptom, with no feeling question and no faces', () => {
+  it('opens on the first symptom, with no feeling question or face picker', () => {
     renderDay1();
     expect(screen.getByText('Cramping today?')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Cramping today?' })).toBeTruthy();

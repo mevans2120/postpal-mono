@@ -6,7 +6,7 @@ import { useDaybook } from '../store';
 import { colors } from '../../tokens';
 
 // react-native-svg props take literal color values, not Tailwind classNames
-// (see FaceGlyph.tsx for the same pattern), so the alert-icon stroke reads the
+// (HistoryChart.tsx uses the same pattern), so the alert-icon stroke reads the
 // alert color from tokens.js.
 const ALERT = colors.alert;
 

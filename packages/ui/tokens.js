@@ -5,7 +5,7 @@
  *     via require), so every token is also a `className` utility (text-clay,
  *     bg-paper, border-line, …).
  *   - the RN sites where `className` can't reach a color — react-native-svg
- *     color props (FaceGlyph), @gorhom/bottom-sheet style-object props
+ *     color props (InterpreterSheet), @gorhom/bottom-sheet style-object props
  *     (SheetHost), TextInput.placeholderTextColor (NoteField), and the
  *     history chart's SVG fills (HistoryChart) — which
  *     `import { colors }` from here (runtime).

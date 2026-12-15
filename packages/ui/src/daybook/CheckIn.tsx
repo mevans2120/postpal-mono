@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DayContent, ProcedureContent } from '@postpal/content';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -22,6 +22,9 @@ interface Answer {
 
 const SCALE: readonly Answer[] = SEVERITY;
 
+/** How long a tapped answer shows filled and checked before the next symptom (R5). */
+export const SELECT_HOLD_MS = 450;
+
 /**
  * The check-in (design: checkin-symptoms-only.html screens 1–2): one symptom
  * per screen, None–Severe or the symptom's own answers (D8), or skip. There is
@@ -32,9 +35,14 @@ const SCALE: readonly Answer[] = SEVERITY;
  * It owns its ScrollView (keyed by step, so each screen starts at the top) and
  * pins the progress dots at the foot, like Onboarding. The content container
  * grows to the viewport so the answers can share the remaining height.
+ *
+ * A tapped answer fills pine with a ✓ and holds for SELECT_HOLD_MS before it is
+ * stored and the next symptom shows (R5); further taps are ignored while it is
+ * held, so a double tap can't answer the next screen. Skip moves on at once.
  */
 export function CheckIn({ day, content }: CheckInProps) {
   const step = useDaybook((s) => s.checkinStep);
+  const dayNum = useDaybook((s) => s.day);
   const dayAnswers = useDaybook((s) => s.answers[s.day]);
   const rateSymptom = useDaybook((s) => s.rateSymptom);
   const reduceMotion = useReducedMotion();
@@ -56,10 +64,36 @@ export function CheckIn({ day, content }: CheckInProps) {
     // Only a step change should announce; the question is derived from it.
   }, [step]);
 
+  // The held pick, tagged with its screen so a stale pick never shows on another one.
+  const screenKey = `${dayNum}:${step}`;
+  const [picked, setPicked] = useState<{ screen: string; i: number } | null>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A screen change or unmount drops a pending pick, so it can't land elsewhere.
+  useEffect(
+    () => () => {
+      if (hold.current) clearTimeout(hold.current);
+      hold.current = null;
+    },
+    [screenKey]
+  );
+
+  const pick = (i: number) => {
+    if (hold.current) return;
+    setPicked({ screen: screenKey, i });
+    hold.current = setTimeout(() => {
+      hold.current = null;
+      setPicked(null);
+      rateSymptom(i);
+    }, SELECT_HOLD_MS);
+  };
+  const skip = () => {
+    if (!hold.current) rateSymptom(null);
+  };
+
   if (id === undefined || !symptom) return null;
 
   const answers: readonly Answer[] = symptom.options ?? SCALE;
-  const chosen = dayAnswers?.symptoms[id];
+  const chosen = picked?.screen === screenKey ? picked.i : dayAnswers?.symptoms[id];
   const pill = step > 0 ? carryForward(ids[step - 1], catalogue, dayAnswers?.symptoms) : null;
 
   return (
@@ -96,15 +130,25 @@ export function CheckIn({ day, content }: CheckInProps) {
                   accessibilityRole="button"
                   accessibilityLabel={a.description ? `${a.label}, ${a.description}` : a.label}
                   accessibilityState={{ selected }}
-                  onPress={() => rateSymptom(i)}
+                  onPress={() => pick(i)}
                   className={cn(
-                    'flex-1 min-h-[56px] max-h-[110px] flex-row items-center justify-between gap-3 rounded-2xl bg-card px-4 py-[13px]',
-                    selected ? 'border-2 border-pine' : 'border border-line'
+                    'flex-1 min-h-[56px] max-h-[110px] flex-row items-center justify-between gap-3 rounded-2xl border px-4 py-[13px]',
+                    selected ? 'bg-pine border-pine' : 'bg-card border-line'
                   )}
                 >
-                  <Text className="font-serif text-[18px] leading-[24px] text-ink">{a.label}</Text>
+                  <View className="flex-row items-center gap-2">
+                    {selected ? <Text className="font-sans-bold text-[16px] leading-[24px] text-card">✓</Text> : null}
+                    <Text className={cn('font-serif text-[18px] leading-[24px]', selected ? 'text-card' : 'text-ink')}>
+                      {a.label}
+                    </Text>
+                  </View>
                   {a.description ? (
-                    <Text className="max-w-[170px] text-right font-sans text-[11.5px] leading-[16px] text-mut">
+                    <Text
+                      className={cn(
+                        'max-w-[170px] text-right font-sans text-[11.5px] leading-[16px]',
+                        selected ? 'text-card' : 'text-mut'
+                      )}
+                    >
                       {a.description}
                     </Text>
                   ) : null}
@@ -115,7 +159,7 @@ export function CheckIn({ day, content }: CheckInProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Skip"
-            onPress={() => rateSymptom(null)}
+            onPress={skip}
             className="self-center min-h-[44px] justify-center px-4 py-2 mt-3.5"
           >
             <Text className="font-sans-bold text-[12.5px] text-mut">Skip</Text>

@@ -1,7 +1,8 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { act, render, screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe, getDay } from '@postpal/content';
 import { deriveDayView } from '../derive';
 import { Daybook } from './Daybook';
+import { SELECT_HOLD_MS } from './CheckIn';
 
 /** The dev switcher is hidden; a long-press on the top-right corner reveals it. */
 const openSwitcher = () => fireEvent(screen.getByLabelText('Prototype controls'), 'longPress');
@@ -25,12 +26,20 @@ const n5 = deriveDayView(getDay(avcUfe, 5), 0).next;
 const n10 = deriveDayView(getDay(avcUfe, 10), 0).next;
 const n20 = deriveDayView(getDay(avcUfe, 20), 0).next;
 
+/** Tap a check-in answer and wait out its selected-state hold (R5); needs fake timers. */
+const pick = (label: string) => {
+  fireEvent.press(screen.getByText(label));
+  act(() => { jest.advanceTimersByTime(SELECT_HOLD_MS); });
+};
+
 /** Answer every remaining check-in screen with Skip. */
 const skipAll = () => {
   while (screen.queryByRole('button', { name: 'Skip' })) fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
 };
 
 describe('Daybook shell', () => {
+  afterEach(() => jest.useRealTimers());
+
   it('renders the check-in for the initial day with the clay dose Next slot', () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
 
@@ -68,13 +77,14 @@ describe('Daybook shell', () => {
   });
 
   it('check-in walks the symptoms → today page with no feeling question and no "Anything to note" step', () => {
+    jest.useFakeTimers();
     render(<Daybook content={avcUfe} initialDay={1} />);
 
     expect(screen.queryByText(/feeling overall|today feel/i)).toBeNull();
-    for (const answer of ['Moderate', 'None', 'Severe']) fireEvent.press(screen.getByText(answer));
+    for (const answer of ['Moderate', 'None', 'Severe']) pick(answer);
     fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.getByText('Puncture site today?')).toBeTruthy();
-    fireEvent.press(screen.getByText('A bruise'));
+    pick('A bruise');
 
     // straight onto today's page: the answers card, a range flag, the chapters
     expect(screen.queryByText(/ANYTHING TO NOTE TODAY/i)).toBeNull();

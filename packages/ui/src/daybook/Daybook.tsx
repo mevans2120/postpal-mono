@@ -10,7 +10,8 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { createDaybookStore, DaybookStoreContext, useDaybook } from '../store';
-import type { DaybookStore } from '../store';
+import type { DayAnswers, DaybookStore } from '../store';
+import { symptomsByDayFrom } from '../derive';
 import { CheckIn } from './CheckIn';
 import { TodayPage } from './TodayPage';
 import { NextBar } from './NextBar';
@@ -29,6 +30,8 @@ export interface DaybookProps {
   today?: Date;
   /** Open on the onboarding phase. Requires `patient` and `content.onboarding`. */
   startWithOnboarding?: boolean;
+  /** Seed earlier days' check-in answers (demo history for the chart). */
+  initialAnswers?: Record<number, DayAnswers>;
 }
 
 /**
@@ -50,7 +53,8 @@ export function Daybook({
   initialDay = 5,
   patient,
   today,
-  startWithOnboarding = false
+  startWithOnboarding = false,
+  initialAnswers
 }: DaybookProps) {
   const canOnboard = Boolean(patient && content.onboarding);
   if (startWithOnboarding && !canOnboard) {
@@ -66,7 +70,11 @@ export function Daybook({
 
   const storeRef = useRef<DaybookStore>(undefined);
   if (!storeRef.current) {
-    storeRef.current = createDaybookStore(initialDay, { onboarding: startWithOnboarding });
+    storeRef.current = createDaybookStore(initialDay, {
+      onboarding: startWithOnboarding,
+      symptomsByDay: symptomsByDayFrom(content),
+      initialAnswers
+    });
   }
 
   // BottomSheetModalProvider lives HERE, inside the store context — not up in
@@ -127,7 +135,7 @@ function DaybookBody({ content, patient, today }: DaybookBodyProps) {
           contentContainerClassName="px-6 pt-[22px] pb-6"
           showsVerticalScrollIndicator={false}
         >
-          <TodayPage key={key} day={day} />
+          <TodayPage key={key} day={day} content={content} />
         </ScrollView>
       )}
       <NextBar day={day} />

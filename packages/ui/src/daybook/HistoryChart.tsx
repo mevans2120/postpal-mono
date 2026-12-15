@@ -8,6 +8,7 @@ import { cn } from '../primitives/typography';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
 import type { DayAnswers } from '../store';
+import { NoteField, NoteRow } from './NoteField';
 
 /* ── Geometry (checkin-chart-stacked-final.html: 30px bars on a baseline at y=130) ── */
 
@@ -65,7 +66,7 @@ function answerLabel(v: number | null, symptom: Symptom | undefined): string {
   return (symptom?.options ?? SEVERITY)[v]?.label ?? '';
 }
 
-/** "Your symptoms: day 1 moderate cramping, severe nausea; day 2 no check-in; today nothing reported". */
+/** "Your symptoms: day 1 moderate cramping, severe nausea, note: sore shoulder; day 2 no check-in; today nothing reported". */
 function spokenSummary(
   days: number[], today: number, answers: Record<number, DayAnswers>, catalogue: Record<string, Symptom>
 ): string {
@@ -79,7 +80,8 @@ function spokenSummary(
       const answer = answerLabel(ans.symptoms[id], symptom).toLowerCase();
       return symptom.options ? `${label} ${answer}` : `${answer} ${label}`;
     });
-    return `${name} ${reported.length ? reported.join(', ') : 'nothing reported'}`;
+    const note = ans.note ? `, note: ${ans.note}` : '';
+    return `${name} ${reported.length ? reported.join(', ') : 'nothing reported'}${note}`;
   });
   return `Your symptoms: ${parts.join('; ')}`;
 }
@@ -263,6 +265,8 @@ export function HistoryChart({ content }: HistoryChartProps) {
                 <Text className="font-sans-bold text-[11px] text-clay-deep">change today's answers →</Text>
               </Pressable>
             ) : null}
+            {/* Today's note is editable (D1); an earlier day's is a plain row. */}
+            {front === today ? <NoteField /> : frontAns?.note ? <NoteRow text={frontAns.note} /> : null}
             <Text className="mt-1.5 font-sans text-[10.5px] text-mut">Tap a symptom to follow it across the days.</Text>
           </>
         )}

@@ -25,15 +25,19 @@ const n5 = deriveDayView(getDay(avcUfe, 5), 0).next;
 const n10 = deriveDayView(getDay(avcUfe, 10), 0).next;
 const n20 = deriveDayView(getDay(avcUfe, 20), 0).next;
 
+/** Answer every remaining check-in screen with Skip. */
+const skipAll = () => {
+  while (screen.queryByRole('button', { name: 'Skip' })) fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+};
+
 describe('Daybook shell', () => {
-  // Interim (Task 5): Daybook does not pass symptomsByDay to the store yet
-  // (Task 8 does), so every day has nothing to ask and opens on today's page (D5).
-  it("renders today's page for the initial day with the clay dose Next slot", () => {
+  it('renders the check-in for the initial day with the clay dose Next slot', () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
 
     // no fake status line: the device's own status bar shows the time
     expect(screen.queryByText('9:41')).toBeNull();
-    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.getByText('Cramping today?')).toBeTruthy();
+    expect(screen.getByText('DAY 5 · MORNING CHECK-IN · 1 OF 5')).toBeTruthy();
     expect(screen.queryByText('HOW DOES TODAY FEEL?')).toBeNull();
 
     const next = screen.getByLabelText(`Next: ${n5.label} — ${n5.sub}`);
@@ -41,14 +45,14 @@ describe('Daybook shell', () => {
     expect(screen.getByLabelText('Feeling something? Check a symptom')).toBeTruthy();
   });
 
-  it('day switcher moves to day 10 and lands on its page with the pine milestone slot', () => {
+  it('day switcher moves to day 10 and lands on a fresh check-in with the pine milestone slot', () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
 
     openSwitcher();
     fireEvent.press(screen.getByLabelText('Day 10'));
 
-    expect(screen.getByText('DAY 10 · MORNING CHECK-IN')).toBeTruthy();
-    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.getByText('DAY 10 · MORNING CHECK-IN · 1 OF 3')).toBeTruthy();
+    expect(screen.getByText('Cramping today?')).toBeTruthy();
     const next = screen.getByLabelText(`Next: ${n10.label} — ${n10.sub}`);
     expect(next.props.className).toContain('bg-pine');
   });
@@ -61,6 +65,38 @@ describe('Daybook shell', () => {
 
     const next = screen.getByLabelText(`Next: ${n20.label} — ${n20.sub}`);
     expect(next.props.className).toContain('bg-pine');
+  });
+
+  it('check-in walks the symptoms → today page with no feeling question and no "Anything to note" step', () => {
+    render(<Daybook content={avcUfe} initialDay={1} />);
+
+    expect(screen.queryByText(/feeling overall|today feel/i)).toBeNull();
+    for (const answer of ['Moderate', 'None', 'Severe']) fireEvent.press(screen.getByText(answer));
+    fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.getByText('Puncture site today?')).toBeTruthy();
+    fireEvent.press(screen.getByText('A bruise'));
+
+    // straight onto today's page: the answers card, a range flag, the chapters
+    expect(screen.queryByText(/ANYTHING TO NOTE TODAY/i)).toBeNull();
+    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.getByText('moderate · usual for day 1')).toBeTruthy();
+    expect(screen.getByText('a bruise')).toBeTruthy();
+    expect(screen.getByText('Severe nausea is outside the usual range for day 1.')).toBeTruthy();
+    expect(screen.getByText('Anything else today? Add a note')).toBeTruthy();
+
+    // change → back to the first symptom, her answer kept
+    fireEvent.press(screen.getByLabelText("Change today's answers"));
+    expect(screen.getByText('Cramping today?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Moderate/ })).toHaveProp('accessibilityState', { selected: true });
+  });
+
+  it('a second answered day swaps the card for the chart; initialAnswers seed earlier days', () => {
+    render(<Daybook content={avcUfe} initialDay={3} initialAnswers={{ 1: { symptoms: { cramping: 2, nausea: 3 } } }} />);
+    skipAll();
+    expect(screen.getByText('Your symptoms so far')).toBeTruthy();
+    expect(screen.getByLabelText('Day 1: show answers')).toBeTruthy();
+    expect(screen.queryByLabelText("Change today's answers")).toBeTruthy(); // the chart's own link
+    expect(screen.queryByText('change →')).toBeNull();
   });
 });
 
@@ -76,12 +112,13 @@ describe('Daybook onboarding', () => {
     expect(screen.queryByLabelText('Feeling something? Check a symptom')).toBeNull();
   });
 
-  it('finishing lands on day 1 with the Next bar back', () => {
+  it('finishing lands on the day-1 check-in with the Next bar back', () => {
     render(<Daybook {...props} startWithOnboarding />);
     for (const cta of ['Continue', "Yes, that's right", 'Go to my Daybook']) {
       fireEvent.press(screen.getByRole('button', { name: cta }));
     }
-    expect(screen.getByText('DAY 1 · MORNING CHECK-IN')).toBeTruthy();
+    expect(screen.getByText('DAY 1 · MORNING CHECK-IN · 1 OF 5')).toBeTruthy();
+    expect(screen.getByText('Cramping today?')).toBeTruthy();
     expect(screen.getByLabelText('Feeling something? Check a symptom')).toBeTruthy();
   });
 
@@ -116,7 +153,7 @@ describe('hidden prototype switcher', () => {
     render(<Daybook content={avcUfe} initialDay={5} />);
     openSwitcher();
     fireEvent.press(screen.getByLabelText('Day 3'));
-    expect(screen.getByText('DAY 3 · MORNING CHECK-IN')).toBeTruthy();
+    expect(screen.getByText('DAY 3 · MORNING CHECK-IN · 1 OF 6')).toBeTruthy();
     expect(screen.queryByLabelText('Day 10')).toBeNull();
   });
 
@@ -125,7 +162,7 @@ describe('hidden prototype switcher', () => {
     openSwitcher();
     fireEvent.press(screen.getByLabelText('Close prototype controls'));
     expect(screen.queryByLabelText('Day 10')).toBeNull();
-    expect(screen.getByText('DAY 5 · MORNING CHECK-IN')).toBeTruthy();
+    expect(screen.getByText('DAY 5 · MORNING CHECK-IN · 1 OF 5')).toBeTruthy();
   });
 
   it('long-pressing the corner again closes it', () => {

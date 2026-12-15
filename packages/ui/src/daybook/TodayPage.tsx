@@ -1,37 +1,106 @@
-import type { DayContent } from '@postpal/content';
+import type { DayContent, ProcedureContent } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { HeroBlock } from './HeroBlock';
+import { AnswersCard } from './AnswersCard';
+import { HistoryChart } from './HistoryChart';
 import { renderCopy } from '../primitives/renderCopy';
 import { typography } from '../primitives/typography';
 import { useSettle, settleEntering } from '../primitives/useSettle';
-import { deriveDayView } from '../derive';
+import { callFlags, deriveDayView, historyDays, outsideRange } from '../derive';
+import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
+import type { DayAnswers } from '../store';
 
 export interface TodayPageProps {
   day: DayContent;
+  /** Supplies the symptom catalogue (D4) and the clinic contact for call lines (D8). */
+  content: ProcedureContent;
 }
 
+const NO_ANSWERS: DayAnswers = { symptoms: {} };
+
 /**
- * The page phase (prototype render lines 984–1060): the hero, then the four
- * question-led chapters. Chapters 2 and 3 shrink as the recovery does — BACK/NOT
- * YET lines drop when null, and the medicines chapter disappears entirely once
- * meds is null (day 20). The face and note receipts are gone (D0, D1); Task 8
- * puts today's answers (card or chart) under the hero.
+ * The page phase (prototype render lines 984–1060; design:
+ * checkin-symptoms-only.html screen 3): the hero, today's answers, the call
+ * and range lines, then the four question-led chapters. Chapters 2 and 3
+ * shrink as the recovery does — BACK/NOT YET lines drop when null, and the
+ * medicines chapter disappears entirely once meds is null (day 20).
+ *
+ * Today's answers are the answers card until she has answered two days, then
+ * the history chart (D6); a day with nothing answered shows neither (D5). Call
+ * lines (D8) come first, then one line per answer outside the day's usual range.
  */
-export function TodayPage({ day }: TodayPageProps) {
+export function TodayPage({ day, content }: TodayPageProps) {
   const dayNum = useDaybook((s) => s.day);
   const phase = useDaybook((s) => s.phase);
   const logged = useDaybook((s) => s.logged[s.day] ?? 0);
+  const answers = useDaybook((s) => s.answers);
   const openSheet = useDaybook((s) => s.openSheet);
   const settle = useSettle(dayNum, phase);
   const reduceMotion = useReducedMotion();
 
   const medsLine = deriveDayView(day, logged).medsLine;
+  const catalogue = content.symptoms ?? {};
+  const todays = answers[dayNum] ?? NO_ANSWERS;
+  const hasAnswers = Object.keys(todays.symptoms).length > 0;
+  const showChart = historyDays(answers, dayNum).length >= 2;
+  const calls = callFlags(day, catalogue, todays);
+  // None never raises a flag: having none of a symptom isn't something to flag.
+  const outside = outsideRange(day, todays).filter((item) => item.level > 0);
 
   return (
     <>
       <HeroBlock day={day} className="mt-[30px]" />
+
+      {/* today's answers, then the call and range lines */}
+      <Animated.View entering={settleEntering(settle, reduceMotion, 60)}>
+        {showChart ? (
+          <View className="mt-[18px]">
+            <HistoryChart content={content} />
+          </View>
+        ) : hasAnswers ? (
+          <AnswersCard day={day} content={content} />
+        ) : null}
+
+        {calls.map((c) => (
+          <View key={c.id} accessible className="mt-3 rounded-xl bg-clay-soft px-3 py-2.5">
+            <Text className="font-sans-bold text-[12.5px] leading-[18px] text-clay-deep">
+              {`${c.option} at the ${(catalogue[c.id]?.label ?? c.id).toLowerCase()}.`}
+            </Text>
+            <Text className="mt-1 font-sans text-[12.5px] leading-[18px] text-clay-deep">{c.note}</Text>
+            <Text className="mt-1 font-sans-bold text-[12.5px] leading-[18px] text-clay-deep">
+              {`Call ${content.meta.contactName} today.`}
+            </Text>
+          </View>
+        ))}
+
+        {outside.map((item) => {
+          const label = (catalogue[item.id]?.label ?? item.id).toLowerCase();
+          const sentence = `${SEVERITY[item.level]?.label ?? ''} ${label} is outside the usual range for day ${dayNum}.`;
+          const body = (
+            <Text className="font-sans text-[12.5px] leading-[18px] text-clay-deep">
+              <Text className="font-sans-bold">{sentence}</Text>
+              {item.interpreter ? ' What your clinic says →' : null}
+            </Text>
+          );
+          return item.interpreter ? (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${sentence} What your clinic says`}
+              onPress={() => openSheet('interpreter', { key: item.interpreter, origin: 'feel' })}
+              className="mt-3 rounded-xl bg-clay-soft px-3 py-2.5"
+            >
+              {body}
+            </Pressable>
+          ) : (
+            <View key={item.id} className="mt-3 rounded-xl bg-clay-soft px-3 py-2.5">
+              {body}
+            </View>
+          );
+        })}
+      </Animated.View>
 
       {/* chapter 1: the reading */}
       <Animated.View entering={settleEntering(settle, reduceMotion, 120)}>

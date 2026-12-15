@@ -70,7 +70,7 @@ const Level = z.number().int().min(0).max(SEVERITY_COUNT - 1);
 
 /** An answer of a choice symptom (D8). `call` = her clinic asks her to call today; `note` is the clinic's instruction. */
 export const SymptomOptionSchema = z.object({ label: z.string(), call: z.boolean().optional(), note: CopyString.optional() })
-  .refine((o) => !o.call || o.note != null, { message: 'a call option needs the clinic\'s note' });
+  .refine((o) => !o.call || !!o.note, { message: 'a call option needs the clinic\'s note' });
 /** No `options` = the None..Severe scale. With `options`, answers are option indexes (0 = the "fine" answer). */
 export const SymptomSchema = z.object({ label: z.string(), options: z.array(SymptomOptionSchema).min(2).max(6).optional() });
 
@@ -125,7 +125,8 @@ export const DayContentSchema = z.object({
   }
   if (day.back == null && day.notYet == null) {
     ctx.addIssue({ code: 'custom', message: 'day has neither "back" nor "notYet" — the can/can’t chapter would render bare' });
-  }  const seen = new Set<string>();
+  }
+  const seen = new Set<string>();
   for (const s of day.checkin?.symptoms ?? []) {
     if (seen.has(s.id)) ctx.addIssue({ code: 'custom', message: `duplicate symptom "${s.id}"` });
     seen.add(s.id);

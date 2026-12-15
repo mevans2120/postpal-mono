@@ -1,7 +1,7 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
   rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange, callFlags,
-  symptomsByDayFrom
+  symptomsByDayFrom, isCheckedIn
 } from './derive';
 import type { DayAnswers } from './store';
 import { avcUfe, getDay } from '@postpal/content';
@@ -124,6 +124,12 @@ describe('check-in helpers', () => {
     expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
     expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
     expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
+  });
+  it('isCheckedIn: once any symptom is answered or skipped', () => {
+    expect(isCheckedIn(undefined)).toBe(false);
+    expect(isCheckedIn(a({}))).toBe(false);
+    expect(isCheckedIn(a({ cramping: null }))).toBe(true);
+    expect(isCheckedIn(a({ cramping: 0 }))).toBe(true);
   });
   it('chartDays: the last 5 calendar days up to today, never before day 1 (S2)', () => {
     expect(chartDays(1)).toEqual([1]);

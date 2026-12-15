@@ -29,6 +29,7 @@ const colors = {
   pine: '#3d5a4c',
   'pine-soft': '#e4ebe6',
   line: '#e6ddd1',
+  'line-strong': '#cbbfb0', // a stroke that still shows on white (the chart's empty-slot ring)
   alert: '#9c3a2a',
   // History chart symptom colours (D7): a symptom's colour is its position in
   // the procedure's catalogue, so it keeps its colour every day; never cycled.

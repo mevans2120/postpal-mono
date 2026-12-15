@@ -3,7 +3,7 @@ import type { ProcedureContent, Symptom } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { colors } from '../../tokens';
-import { chartDays, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
+import { chartDays, isCheckedIn, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
 import { cn } from '../primitives/typography';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
@@ -14,12 +14,17 @@ import { NoteField, NoteRow } from './NoteField';
 
 /** Height the busiest day shown fills. */
 export const PLOT_HEIGHT = 122;
-/** y of the baseline inside each column's Svg; the plot runs from BASELINE - PLOT_HEIGHT down to it. */
+/** y of the baseline inside each column's Svg; the plot runs from BASELINE - PLOT_HEIGHT down to it.
+ *  The baseline rule's `top-[130px]` class must match (Tailwind needs the literal). */
 export const BASELINE = 130;
 const BAR_WIDTH = 30;
 const BLOCK_GAP = 2; // surface gap between stacked blocks
 const STUB_HEIGHT = 3; // a day with nothing reported, so it can still be tapped
 const RING_RADIUS = 2.5; // a day with no check-in (S2)
+const RING_STROKE = 1.2;
+const CALL_STROKE = 1.5; // ink outline on a call answer
+/** Half the call stroke: the outline rect is inset by this so its stroke stays inside the Svg. */
+const CALL_INSET = CALL_STROKE / 2;
 
 const FRONT_OPACITY = 1;
 const SOFT_OPACITY = 0.32; // days other than the one in front
@@ -54,10 +59,6 @@ export function stackBlocks(blocks: ReturnType<typeof symptomUnits>, unit: numbe
 
 /* ── Copy helpers ── */
 
-/** A day counts as checked in once any symptom is answered or skipped (D6). */
-const checkedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
-  !!ans && Object.keys(ans.symptoms).length > 0;
-
 const dayName = (day: number, today: number): string => (day === today ? 'Today' : `Day ${day}`);
 
 /** The details-list answer: the severity, the choice symptom's own option, or Skipped. */
@@ -73,7 +74,7 @@ function spokenSummary(
   const parts = days.map((d) => {
     const name = dayName(d, today).toLowerCase();
     const ans = answers[d];
-    if (!checkedIn(ans)) return `${name} no check-in`;
+    if (!isCheckedIn(ans)) return `${name} no check-in`;
     const reported = symptomUnits(ans, catalogue).map(({ id }) => {
       const symptom = catalogue[id];
       const label = symptom.label.toLowerCase();
@@ -119,14 +120,14 @@ export function HistoryChart({ content }: HistoryChartProps) {
   const front = tapped.today === today && days.includes(tapped.day) ? tapped.day : today;
   const unit = chartUnit(Math.max(0, ...days.map((d) => {
     const ans = answers[d];
-    return checkedIn(ans) ? symptomLoad(ans, catalogue) : 0;
+    return isCheckedIn(ans) ? symptomLoad(ans, catalogue) : 0;
   })));
   const opacity = (day: number, id: string | null): number =>
     followed ? (id === followed ? FRONT_OPACITY : FADED_OPACITY) : day === front ? FRONT_OPACITY : SOFT_OPACITY;
 
   const frontAns = answers[front];
   const asked = content.days[front]?.checkin?.symptoms.map((s) => s.id) ?? [];
-  const rows = checkedIn(frontAns) ? rowIds(frontAns, asked) : [];
+  const rows = isCheckedIn(frontAns) ? rowIds(frontAns, asked) : [];
 
   return (
     <View className="rounded-[16px] border border-line bg-card px-3.5 pt-3.5 pb-2.5">
@@ -140,12 +141,12 @@ export function HistoryChart({ content }: HistoryChartProps) {
       </Text>
 
       <View className="mt-1 flex-row">
-        {/* The baseline, at BASELINE px from the top of the columns. */}
+        {/* The baseline, at BASELINE px from the top of the columns: keep top-[130px] in step with BASELINE. */}
         <View className="absolute left-2.5 right-2.5 top-[130px] h-px bg-line" />
         {days.map((d) => {
           const ans = answers[d];
           const isFront = d === front;
-          const empty = !checkedIn(ans);
+          const empty = !isCheckedIn(ans);
           const blocks = empty ? [] : stackBlocks(symptomUnits(ans, catalogue), unit);
           return (
             <Pressable
@@ -153,26 +154,32 @@ export function HistoryChart({ content }: HistoryChartProps) {
               accessibilityRole="button"
               accessibilityLabel={`${dayName(d, today)}: ${empty ? 'no check-in' : 'show answers'}`}
               accessibilityState={{ selected: isFront }}
-              onPress={() => setTapped({ today, day: d })}
+              onPress={() => {
+                setTapped({ today, day: d });
+                setFollowed(null);
+              }}
               className="min-w-11 flex-1 items-center pb-1"
             >
               {/* Block y/height, fills, opacities and the call outline are computed
                   per answer, so they're SVG props; className can't express them. */}
               <Svg width={BAR_WIDTH} height={BASELINE + 1}>
-                {blocks.map((b) => (
-                  <Rect
-                    key={b.id}
-                    testID={`block-${d}-${b.id}`}
-                    x={0}
-                    y={b.y}
-                    width={BAR_WIDTH}
-                    height={b.height}
-                    rx={2}
-                    fill={SYMPTOM_FILLS[order.indexOf(b.id)] ?? colors.mut}
-                    opacity={opacity(d, b.id)}
-                    {...(b.call ? { stroke: colors.ink, strokeWidth: 1.5 } : {})}
-                  />
-                ))}
+                {blocks.map((b) => {
+                  const inset = b.call ? CALL_INSET : 0;
+                  return (
+                    <Rect
+                      key={b.id}
+                      testID={`block-${d}-${b.id}`}
+                      x={inset}
+                      y={b.y + inset}
+                      width={BAR_WIDTH - 2 * inset}
+                      height={b.height - 2 * inset}
+                      rx={2}
+                      fill={SYMPTOM_FILLS[order.indexOf(b.id)] ?? colors.mut}
+                      opacity={opacity(d, b.id)}
+                      {...(b.call ? { stroke: colors.ink, strokeWidth: CALL_STROKE } : {})}
+                    />
+                  );
+                })}
                 {!empty && blocks.length === 0 ? (
                   <Rect
                     testID={`stub-${d}`}
@@ -192,8 +199,8 @@ export function HistoryChart({ content }: HistoryChartProps) {
                     cy={BASELINE - 5}
                     r={RING_RADIUS}
                     fill="none"
-                    stroke={colors.line}
-                    strokeWidth={1.5}
+                    stroke={colors['line-strong']}
+                    strokeWidth={RING_STROKE}
                   />
                 ) : null}
               </Svg>
@@ -234,6 +241,8 @@ export function HistoryChart({ content }: HistoryChartProps) {
                   accessibilityLabel={`${label}: follow across days`}
                   accessibilityState={{ selected: on }}
                   onPress={() => setFollowed((f) => (f === id ? null : id))}
+                  // The row is ~32pt tall; the slop takes the touch target to 44pt without moving the rows.
+                  hitSlop={{ top: 6, bottom: 6 }}
                   className={cn(
                     'flex-row items-center justify-between py-[7px]',
                     i < rows.length - 1 && 'border-b border-line'

@@ -121,10 +121,14 @@ export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<st
   });
 }
 
+/** A day counts as checked in once any symptom is answered or skipped (D6). */
+export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
+  !!ans && Object.keys(ans.symptoms).length > 0;
+
 /** Days she has answered (any symptom answered or skipped), up to today, last `max`, ascending (D6). */
 export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
   Object.keys(answers).map(Number)
-    .filter((d) => d <= today && Object.keys(answers[d].symptoms).length > 0)
+    .filter((d) => d <= today && isCheckedIn(answers[d]))
     .sort((x, y) => x - y)
     .slice(-max);
 

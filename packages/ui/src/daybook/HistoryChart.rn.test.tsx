@@ -1,5 +1,6 @@
 import { screen, fireEvent } from '@testing-library/react-native';
 import { avcUfe } from '@postpal/content';
+import { colors } from '../../tokens';
 import { MIN_CHART_UNITS, symptomsByDayFrom } from '../derive';
 import type { DayAnswers } from '../store';
 import { renderWithStore } from '../test-utils';
@@ -141,6 +142,35 @@ describe('HistoryChart', () => {
     fireEvent.press(screen.getByLabelText('Tiredness: follow across days'));
     expect(opacityOf('block-3-cramping')).toBe(1);
     expect(opacityOf('block-2-tiredness')).toBe(0.32);
+  });
+
+  it('tapping a day stops following the symptom', () => {
+    renderChart(4, { 1: answers[1], 2: answers[2], 4: answers[3] });
+    fireEvent.press(screen.getByLabelText('Tiredness: follow across days'));
+    expect(opacityOf('block-4-cramping')).toBe(0.14);
+    fireEvent.press(screen.getByLabelText('Day 3: no check-in'));
+    // Day 3 is in front with no blocks; every other day is softened, the followed symptom included.
+    expect(opacityOf('block-4-tiredness')).toBe(0.32);
+    expect(opacityOf('block-4-cramping')).toBe(0.32);
+    fireEvent.press(screen.getByLabelText('Today: show answers'));
+    expect(opacityOf('block-4-cramping')).toBe(1);
+    expect(opacityOf('block-4-tiredness')).toBe(1);
+    expect(opacityOf('block-2-tiredness')).toBe(0.32);
+    expect(opacityOf('block-1-cramping')).toBe(0.32);
+  });
+
+  it('the empty-slot ring uses the strong line colour so it shows on white', () => {
+    renderChart(4, { 1: answers[1], 2: answers[2], 4: answers[3] });
+    // react-native-svg hands the host an opaque ARGB integer for a colour prop.
+    const argb = parseInt(`ff${colors['line-strong'].slice(1)}`, 16);
+    expect(screen.getByTestId('ring-3').props.stroke).toMatchObject({ payload: argb });
+  });
+
+  it("the call outline is inset so its stroke isn't clipped by the Svg", () => {
+    renderChart(2, { 1: answers[1], 2: { symptoms: { site: 2 } } });
+    const call = screen.getByTestId('block-2-site').props;
+    expect(call.x).toBe(0.75);
+    expect(call.width).toBe(30 - 1.5);
   });
 });
 

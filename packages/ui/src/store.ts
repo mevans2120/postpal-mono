@@ -11,6 +11,9 @@ export type OpenSheetKind = SheetKind | 'interpreter' | 'feel';
 export interface SheetPayload { key?: string; origin?: 'chips' | 'feel'; escalated?: boolean }
 export interface OpenSheet { kind: OpenSheetKind; payload: SheetPayload | null }
 
+/** One day's check-in answers: symptom id → level (or option index); null = skipped. */
+export interface DayAnswers { symptoms: Record<string, number | null>; note?: string }
+
 export interface DaybookState {
   day: number;
   phase: Phase;

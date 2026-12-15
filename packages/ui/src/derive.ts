@@ -1,4 +1,5 @@
-import type { DayContent, MedRail, Next, OnboardingToken } from '@postpal/content';
+import type { DayContent, MedRail, Next, OnboardingToken, Symptom } from '@postpal/content';
+import type { DayAnswers } from './store';
 
 export interface DayView {
   medrail: MedRail | undefined;
@@ -84,4 +85,57 @@ export function procedureDateFacts(isoDate: string, today: Date): ProcedureDateF
   const days = Math.round((proc.getTime() - start.getTime()) / 86_400_000);
   const countdown = days > 1 ? `IN ${days} DAYS` : days === 1 ? 'TOMORROW' : days === 0 ? 'TODAY' : null;
   return { longDate: `${MONTHS[m - 1]} ${d}`, countdown };
+}
+
+export type RangeStatus = 'usual' | 'outside' | null;
+export const rangeStatus = (level: number, usual?: readonly [number, number]): RangeStatus =>
+  usual ? (level >= usual[0] && level <= usual[1] ? 'usual' : 'outside') : null;
+
+export const MIN_CHART_UNITS = 6;  // chart scale floor (D7)
+/** One answer's units. Choice symptoms (D8): first answer 0, a `call` answer 3, any other 1. Scale symptoms: their level. Skipped: 0. */
+export function answerUnits(id: string, v: number | null | undefined, catalogue: Record<string, Symptom> = {}): number {
+  if (v == null) return 0;
+  const opts = catalogue[id]?.options;
+  return opts ? (v === 0 ? 0 : opts[v]?.call ? 3 : 1) : v;
+}
+/** Stack blocks for one day, bottom first, in catalogue order; zero-unit answers are left out. */
+export function symptomUnits(ans: DayAnswers, catalogue: Record<string, Symptom>): { id: string; units: number; call: boolean }[] {
+  return Object.keys(catalogue).flatMap((id) => {
+    const v = ans.symptoms[id];
+    const units = answerUnits(id, v, catalogue);
+    return units ? [{ id, units, call: v != null && !!catalogue[id].options?.[v]?.call }] : [];
+  });
+}
+export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom> = {}): number {
+  return Object.entries(ans.symptoms).reduce<number>((n, [id, v]) => n + answerUnits(id, v, catalogue), 0);
+}
+
+export interface CallItem { id: string; option: string; note: string }
+export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<string, Symptom>, ans: DayAnswers): CallItem[] {
+  return (day.checkin?.symptoms ?? []).flatMap((s) => {
+    const v = ans.symptoms[s.id];
+    const opt = v == null ? undefined : catalogue[s.id]?.options?.[v];
+    // The schema guarantees a call option has a note.
+    return opt?.call ? [{ id: s.id, option: opt.label, note: opt.note! }] : [];
+  });
+}
+
+/** Days she has answered (any symptom answered or skipped), up to today, last `max`, ascending (D6). */
+export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
+  Object.keys(answers).map(Number)
+    .filter((d) => d <= today && Object.keys(answers[d].symptoms).length > 0)
+    .sort((x, y) => x - y)
+    .slice(-max);
+
+/** The chart's columns (D6, S2): calendar days, so a day with no check-in is an empty slot. */
+export const chartDays = (today: number, max = 5): number[] =>
+  Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
+
+export interface OutsideItem { id: string; level: number; interpreter?: string }
+export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): OutsideItem[] {
+  return (day.checkin?.symptoms ?? []).flatMap((s) => {
+    const level = ans.symptoms[s.id];
+    return level != null && rangeStatus(level, s.usual) === 'outside'
+      ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
+  });
 }

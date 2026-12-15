@@ -1,4 +1,8 @@
-import { deriveDayView, fillTemplate, procedureDateFacts } from './derive';
+import {
+  deriveDayView, fillTemplate, procedureDateFacts,
+  rangeStatus, symptomLoad, symptomUnits, historyDays, chartDays, outsideRange, callFlags
+} from './derive';
+import type { DayAnswers } from './store';
 import { avcUfe, getDay } from '@postpal/content';
 
 describe('deriveDayView', () => {
@@ -62,5 +66,65 @@ describe('procedureDateFacts', () => {
     ['2027-02-01', null]
   ])('countdown for %s is %s', (iso, countdown) => {
     expect(procedureDateFacts(iso, today).countdown).toBe(countdown);
+  });
+});
+
+describe('check-in helpers', () => {
+  const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
+
+  it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
+    expect(rangeStatus(2, [1, 2])).toBe('usual');
+    expect(rangeStatus(3, [1, 2])).toBe('outside');
+    expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside
+    expect(rangeStatus(2, undefined)).toBeNull();
+  });
+  it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
+    const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] } };
+    expect(symptomLoad(a({ site: 0 }), cat)).toBe(0);
+    expect(symptomLoad(a({ site: 1 }), cat)).toBe(1);
+    expect(symptomLoad(a({ site: 2, cramping: 2 }), cat)).toBe(5);
+  });
+  it('callFlags lists answers her clinic asks her to call about', () => {
+    const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'Call.' }] } };
+    const day = { checkin: { symptoms: [{ id: 'site' }] } };
+    expect(callFlags(day as never, cat, a({ site: 1 }))).toEqual([{ id: 'site', option: 'Swelling or a lump', note: 'Call.' }]);
+    expect(callFlags(day as never, cat, a({ site: 0 }))).toEqual([]);
+  });
+  it('symptomLoad adds levels; skipped counts as nothing', () => {
+    expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
+    expect(symptomLoad(a({}))).toBe(0);
+  });
+  it('symptomUnits stacks in catalogue order and leaves out zero answers', () => {
+    const cat = {
+      cramping: { label: 'Cramping' },
+      fever: { label: 'Fever or chills' },
+      site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] }
+    } as never;
+    expect(symptomUnits(a({ site: 1, cramping: 2, fever: 0 }), cat)).toEqual([
+      { id: 'cramping', units: 2, call: false },
+      { id: 'site', units: 1, call: false }
+    ]);
+    expect(symptomUnits(a({ site: 2 }), cat)).toEqual([{ id: 'site', units: 3, call: true }]);
+  });
+  it('historyDays: answered days up to today, last 5, ascending', () => {
+    const x = a({ cramping: 1 });
+    const ans = { 1: x, 2: x, 3: x, 5: x, 6: x, 7: x, 9: a({ cramping: null }) }; // a skip still counts as answered
+    expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
+    expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
+    expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
+  });
+  it('chartDays: the last 5 calendar days up to today, never before day 1 (S2)', () => {
+    expect(chartDays(2)).toEqual([1, 2]);
+    expect(chartDays(5)).toEqual([1, 2, 3, 4, 5]);
+    expect(chartDays(9)).toEqual([5, 6, 7, 8, 9]);
+  });
+  it('outsideRange lists answered symptoms outside the day range, in day order', () => {
+    const day = { checkin: { symptoms: [
+      { id: 'cramping', usual: [1, 2] as [number, number], interpreter: 'Cramping more' },
+      { id: 'fever', usual: [0, 1] as [number, number] },
+      { id: 'nausea' }
+    ] } };
+    const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
+    expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
   });
 });

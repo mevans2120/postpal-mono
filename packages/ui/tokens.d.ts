@@ -18,4 +18,11 @@ export declare const colors: {
   readonly 'pine-soft': string;
   readonly line: string;
   readonly alert: string;
+  readonly 'sym-1': string;
+  readonly 'sym-2': string;
+  readonly 'sym-3': string;
+  readonly 'sym-4': string;
+  readonly 'sym-5': string;
+  readonly 'sym-6': string;
+  readonly 'sym-7': string;
 };

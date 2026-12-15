@@ -4,6 +4,7 @@ import {
   DayContentSchema, OnboardingSchema, ONBOARDING_TOKENS,
   ProcedureContentSchema, SEVERITY_COUNT
 } from './schema';
+import { avcUfe, demoPae } from './index';
 
 describe('CopyString', () => {
   it('accepts plain text and em/b markup', () => {
@@ -224,5 +225,13 @@ describe('check-in symptoms', () => {
 
   it('a procedure with no symptoms and no checkin still parses (demo-pae)', () => {
     expect(() => ProcedureContentSchema.parse({ meta: validMeta, days: { 1: validDay() } })).not.toThrow();
+  });
+});
+
+describe('shipped symptom catalogues', () => {
+  // The history chart has seven symptom colours (sym-1 … sym-7), one per
+  // catalogue position, and never cycles them. More symptoms need more colours.
+  it.each([['avcUfe', avcUfe], ['demoPae', demoPae]])('%s has at most 7 symptoms', (_name, content) => {
+    expect(Object.keys(content.symptoms ?? {}).length).toBeLessThanOrEqual(7);
   });
 });

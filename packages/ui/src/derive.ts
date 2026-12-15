@@ -106,8 +106,9 @@ export function symptomUnits(ans: DayAnswers, catalogue: Record<string, Symptom>
     return units ? [{ id, units, call: v != null && !!catalogue[id].options?.[v]?.call }] : [];
   });
 }
-export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom> = {}): number {
-  return Object.entries(ans.symptoms).reduce<number>((n, [id, v]) => n + answerUnits(id, v, catalogue), 0);
+/** A day's total units: the sum of its chart blocks, so the chart's scale and its blocks always agree. */
+export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom>): number {
+  return symptomUnits(ans, catalogue).reduce((n, b) => n + b.units, 0);
 }
 
 export interface CallItem { id: string; option: string; note: string }

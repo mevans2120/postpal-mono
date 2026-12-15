@@ -45,7 +45,7 @@ export type TypographyRole = keyof typeof typography;
 // This package has no existing cn()/tailwind-merge utility; a full merge
 // isn't needed here since callers only ever append layout classes (margin,
 // color overrides) after the role's own classes — a plain join is enough.
-const cn = (...classes: Array<string | undefined | false>): string => classes.filter(Boolean).join(' ');
+export const cn = (...classes: Array<string | undefined | false>): string => classes.filter(Boolean).join(' ');
 
 export interface TxtProps extends TextProps {
   /** Named `variant`, not `role` — RN's own TextProps.role is an

@@ -79,7 +79,7 @@ describe('check-in helpers', () => {
     expect(rangeStatus(2, undefined)).toBeNull();
   });
   it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
-    const cat = { site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] } };
+    const cat = { cramping: { label: 'Cramping' }, site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'A bruise' }, { label: 'Swelling or a lump', call: true, note: 'x' }] } };
     expect(symptomLoad(a({ site: 0 }), cat)).toBe(0);
     expect(symptomLoad(a({ site: 1 }), cat)).toBe(1);
     expect(symptomLoad(a({ site: 2, cramping: 2 }), cat)).toBe(5);
@@ -91,8 +91,19 @@ describe('check-in helpers', () => {
     expect(callFlags(day as never, cat, a({ site: 0 }))).toEqual([]);
   });
   it('symptomLoad adds levels; skipped counts as nothing', () => {
-    expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }))).toBe(7);
-    expect(symptomLoad(a({}))).toBe(0);
+    const cat = { cramping: { label: 'Cramping' }, fever: { label: 'Fever or chills' }, nausea: { label: 'Nausea' }, tiredness: { label: 'Tiredness' } };
+    expect(symptomLoad(a({ cramping: 3, fever: 1, nausea: null, tiredness: 3 }), cat)).toBe(7);
+    expect(symptomLoad(a({}), cat)).toBe(0);
+  });
+  it('symptomLoad is the sum of the chart blocks, so the scale matches them', () => {
+    const cat = {
+      cramping: { label: 'Cramping' },
+      site: { label: 'Puncture site', options: [{ label: 'Looks fine' }, { label: 'Swelling or a lump', call: true, note: 'x' }] }
+    };
+    const ans = a({ cramping: 2, site: 1, stray: 3 }); // an id outside the catalogue draws no block
+    const blocks = symptomUnits(ans, cat).reduce((n, b) => n + b.units, 0);
+    expect(symptomLoad(ans, cat)).toBe(blocks);
+    expect(symptomLoad(ans, cat)).toBe(5);
   });
   it('symptomUnits stacks in catalogue order and leaves out zero answers', () => {
     const cat = {
@@ -114,6 +125,7 @@ describe('check-in helpers', () => {
     expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
   });
   it('chartDays: the last 5 calendar days up to today, never before day 1 (S2)', () => {
+    expect(chartDays(1)).toEqual([1]);
     expect(chartDays(2)).toEqual([1, 2]);
     expect(chartDays(5)).toEqual([1, 2, 3, 4, 5]);
     expect(chartDays(9)).toEqual([5, 6, 7, 8, 9]);

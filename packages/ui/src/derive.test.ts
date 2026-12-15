@@ -146,6 +146,13 @@ describe('check-in helpers', () => {
     const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
     expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
   });
+  it('outsideRange never flags None, even below the usual range; Mild below a range still is', () => {
+    const day = { checkin: { symptoms: [
+      { id: 'cramping', usual: [2, 3] as [number, number] },
+      { id: 'tiredness', usual: [2, 3] as [number, number] }
+    ] } };
+    expect(outsideRange(day as never, a({ cramping: 0, tiredness: 1 }))).toEqual([{ id: 'tiredness', level: 1 }]);
+  });
 });
 
 describe('symptomsByDayFrom', () => {

@@ -60,6 +60,25 @@ describe('NoteField', () => {
     fireEvent.press(screen.getByLabelText('note it'));
     expect(store.getState().answers[1].note).toBe('sore left shoulder');
   });
+  it('with a saved note, saving an empty draft deletes it', () => {
+    const store = renderField({ 1: { symptoms: {}, note: 'sore shoulder' } });
+    fireEvent.press(screen.getByLabelText('Edit your note'));
+    fireEvent.changeText(screen.getByLabelText('Your note'), '  ');
+    expect(screen.getByLabelText('note it')).toHaveProp('accessibilityState', { disabled: false });
+    fireEvent.press(screen.getByLabelText('note it'));
+    expect(store.getState().answers[1].note).toBeUndefined();
+    expect(screen.queryByLabelText('Your note')).toBeNull();
+    expect(screen.getByText(LINK)).toBeTruthy();
+  });
+
+  it('with no saved note, note it stays disabled while the draft is empty', () => {
+    const store = renderField();
+    fireEvent.press(screen.getByText(LINK));
+    expect(screen.getByLabelText('note it')).toHaveProp('accessibilityState', { disabled: true });
+    fireEvent.press(screen.getByLabelText('note it'));
+    expect(store.getState().answers[1].note).toBeUndefined();
+    expect(screen.getByLabelText('Your note')).toBeTruthy();
+  });
 });
 
 describe('NoteRow', () => {

@@ -7,7 +7,7 @@ import { HistoryChart } from './HistoryChart';
 import { renderCopy } from '../primitives/renderCopy';
 import { typography } from '../primitives/typography';
 import { useSettle, settleEntering } from '../primitives/useSettle';
-import { callFlags, deriveDayView, historyDays, outsideRange } from '../derive';
+import { callFlags, chartDays, deriveDayView, isCheckedIn, outsideRange } from '../derive';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
 import type { DayAnswers } from '../store';
@@ -27,8 +27,9 @@ const NO_ANSWERS: DayAnswers = { symptoms: {} };
  * shrink as the recovery does — BACK/NOT YET lines drop when null, and the
  * medicines chapter disappears entirely once meds is null (day 20).
  *
- * Today's answers are the answers card until she has answered two days, then
- * the history chart (D6); a day with nothing answered shows neither (D5). Call
+ * Today's answers are the answers card until she has answered two of the
+ * chart's five days, then the history chart (D6); a day with nothing answered
+ * today shows neither (D5). Call
  * lines (D8) come first, then one line per answer outside the day's usual range.
  */
 export function TodayPage({ day, content }: TodayPageProps) {
@@ -43,11 +44,11 @@ export function TodayPage({ day, content }: TodayPageProps) {
   const medsLine = deriveDayView(day, logged).medsLine;
   const catalogue = content.symptoms ?? {};
   const todays = answers[dayNum] ?? NO_ANSWERS;
-  const hasAnswers = Object.keys(todays.symptoms).length > 0;
-  const showChart = historyDays(answers, dayNum).length >= 2;
+  const hasAnswers = isCheckedIn(todays);
+  // D6: two or more answered days among the chart's own columns, and today answered.
+  const showChart = hasAnswers && chartDays(dayNum).filter((d) => isCheckedIn(answers[d])).length >= 2;
   const calls = callFlags(day, catalogue, todays);
-  // None never raises a flag: having none of a symptom isn't something to flag.
-  const outside = outsideRange(day, todays).filter((item) => item.level > 0);
+  const outside = outsideRange(day, todays);
 
   return (
     <>

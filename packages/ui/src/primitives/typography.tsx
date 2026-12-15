@@ -26,8 +26,6 @@ export const typography = {
   hero: 'font-serif text-[24.5px] leading-[33px] text-ink',
   /** An <em> run inside the hero — pass as renderCopy's `em` class. */
   heroEm: 'font-serif-italic text-clay',
-  /** "HOW DOES TODAY FEEL?" style face-picker label. */
-  facelab: 'font-sans-bold text-[11px] tracking-[1.76px] text-mut',
   /** Reading-chapter body copy (day.feel[].body via renderCopy). */
   body: 'font-serif text-[15px] leading-[24px]',
   /** "What's typical today" / "What you can do" / etc. chapter headings. */

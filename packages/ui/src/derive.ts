@@ -137,10 +137,15 @@ export const chartDays = (today: number, max = 5): number[] =>
   Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
 
 export interface OutsideItem { id: string; level: number; interpreter?: string }
+/**
+ * Answered symptoms outside the day's usual range, in day order. None (level 0)
+ * is never outside, even below a range: having none of a symptom is not
+ * something to flag. Mild below a range still is.
+ */
 export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): OutsideItem[] {
   return (day.checkin?.symptoms ?? []).flatMap((s) => {
     const level = ans.symptoms[s.id];
-    return level != null && rangeStatus(level, s.usual) === 'outside'
+    return level != null && level > 0 && rangeStatus(level, s.usual) === 'outside'
       ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
   });
 }

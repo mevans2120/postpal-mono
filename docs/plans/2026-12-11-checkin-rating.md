@@ -26,7 +26,7 @@
 | D3 | **Answers live in the store for the session**, like `logged`. The demo app seeds earlier days with `initialAnswers`. No persistence or backend. | Prototype scope; the chart needs history to show. |
 | D4 | **Symptom labels come from a procedure-level catalogue** (`content.symptoms`), not from each day. | A past day (e.g. a seeded day 2 with no content) still needs labels in the tap-for-details list. |
 | D5 | **A day without `checkin` has nothing to ask, so it opens straight on today's page** (demo-pae), with no answers card. | Keeps the "second procedure with zero UI changes" guarantee. |
-| D6 | **The chart appears once she has answered 2 or more days up to today, and shows the last 5 calendar days** (today and the 4 before it, never before day 1). A day counts as answered once any symptom has been answered or skipped. A day she didn't check in is an empty slot, not left out (decided Dec 15, S2: it's fine not to log every day). Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
+| D6 | **The chart appears once she has answered today and 2 or more of the days it shows, and it shows the last 5 calendar days** (today and the 4 before it, never before day 1). Answers older than those 5 days don't count toward the 2. A day counts as answered once any symptom has been answered or skipped. A day she didn't check in is an empty slot, not left out (decided Dec 15, S2: it's fine not to log every day). Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
 | D8 | **Some symptoms have their own answers instead of None–Severe.** The puncture site asks *what she sees*: `Looks fine` / `A bruise` / `Swelling or a lump` / `Bleeding or oozing`. An answer can be marked `call`, which puts a **"call your clinic today"** line on today's page with the clinic's own instruction. | AVC's UFE packet (`care-tracker-monorepo/docs/beta-test-dr-constantino/procedureinformationavc/UAE.pdf` p.1): check the site for swelling or bleeding; call if "a ball builds up under the skin" or for "light bleeding/oozing". A bruise is expected (our day-1 copy). Severity doesn't describe that. |
 | D9 | **Added from the packet:** the puncture site (days 1–3, D8) and constipation (days 2–5, None–Severe; packet p.3: the pain medicines cause it). | Both come from the clinic's own discharge instructions, not invented. |
 | D7 | **Chart form: stacked bars in muted per-symptom colours** (decided Dec 14). One bar per day; each reported symptom is a block as tall as its units (`symptomUnits`: None 0 → Severe 3, choice symptoms 0/1/3, skipped 0), stacked in catalogue order. The bars scale to the busiest day shown (at least 6 units). The day in front (today on mount, or the tapped day) is in full colour and the other days soften; there are no labels in the chart and no selection box. Tapping a symptom in the details list fades every other symptom. | The user chose muted colours over one-colour and labelled versions; the list underneath names the blocks, so colour is never the only cue. |
@@ -254,7 +254,7 @@ const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms }
 it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
   expect(rangeStatus(2, [1, 2])).toBe('usual');
   expect(rangeStatus(3, [1, 2])).toBe('outside');
-  expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside
+  expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside (outsideRange still never flags None)
   expect(rangeStatus(2, undefined)).toBeNull();
 });
 it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
@@ -306,6 +306,13 @@ it('outsideRange lists answered symptoms outside the day range, in day order', (
   const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
   expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
 });
+it('outsideRange never flags None, even below the usual range; Mild below a range still is', () => {
+  const day = { checkin: { symptoms: [
+    { id: 'cramping', usual: [2, 3] as [number, number] },
+    { id: 'tiredness', usual: [2, 3] as [number, number] }
+  ] } };
+  expect(outsideRange(day as never, a({ cramping: 0, tiredness: 1 }))).toEqual([{ id: 'tiredness', level: 1 }]);
+});
 ```
 
 **Step 2:** `npx jest --selectProjects ui derive`. Expected: FAIL.
@@ -356,10 +363,11 @@ export const chartDays = (today: number, max = 5): number[] =>
   Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
 
 export interface OutsideItem { id: string; level: number; interpreter?: string }
+/** None (level 0) is never outside, even below a range: having none of a symptom is not something to flag. Mild below a range still is. */
 export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): OutsideItem[] {
   return (day.checkin?.symptoms ?? []).flatMap((s) => {
     const level = ans.symptoms[s.id];
-    return level != null && rangeStatus(level, s.usual) === 'outside'
+    return level != null && level > 0 && rangeStatus(level, s.usual) === 'outside'
       ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
   });
 }
@@ -597,9 +605,9 @@ it('tapping a symptom row follows it across days', () => {
 
 **Spec (`checkin-symptoms-only.html` screen 3 and the day-3 page):**
 - **Top of the page:** `HeroBlock`, then:
-  - **Fewer than 2 history days** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
+  - **Today answered, but fewer than 2 answered days within `chartDays(today)`** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
   - **No answers at all** (a day without `checkin`, D5) → no card.
-  - **Otherwise** → `HistoryChart`.
+  - **Today answered and 2 or more answered days within `chartDays(today)`** → `HistoryChart`.
 - **Call flags (D8), first and above any range flags:** for each `callFlags` item, one clay-soft line headed **`{Option} at the {label lowercased}.`** (e.g. "Swelling or a lump at the puncture site."), then the option's `note`, then `Call {meta.contactName} today.` No phone button (deviation #3 holds; decided Dec 15, M3: no call button).
   - **Answers card:** a call answer reads e.g. `swelling or a lump · call your clinic` in clay-deep.
 - **Range flags:** for each `outsideRange` item, one clay-soft line: **`{Severity} {label lowercased} is outside the usual range for day {n}.`** `What your clinic says →`. When the item has an `interpreter`, tapping opens `openSheet('interpreter', { key, origin: 'feel' })`; without one, show the sentence alone with no link.

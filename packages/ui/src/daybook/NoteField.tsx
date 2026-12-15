@@ -30,7 +30,9 @@ export function NoteRow({ text, onEdit }: NoteRowProps) {
  * Today's free-text note, a secondary action under today's answers (D1): a
  * quiet link, then the inline input (moved out of the old noted step), then
  * the saved note as a row with `edit`. The draft is local; only `note it`
- * (or Enter) reaches the store, via setNote.
+ * (or Enter) reaches the store, via setNote. Saving an empty draft over a
+ * saved note deletes it (setNote('')); with no saved note, an empty draft
+ * can't be saved.
  */
 export function NoteField() {
   const note = useDaybook((s) => s.answers[s.day]?.note);
@@ -38,7 +40,7 @@ export function NoteField() {
   const [draft, setDraft] = useState<string | null>(null); // null = input closed
 
   const close = () => setDraft(null);
-  const canSave = draft !== null && draft.trim().length > 0;
+  const canSave = draft !== null && (draft.trim().length > 0 || !!note);
   const save = () => {
     if (!canSave) return;
     setNote(draft);
@@ -82,7 +84,7 @@ export function NoteField() {
   if (note) return <NoteRow text={note} onEdit={() => setDraft(note)} />;
 
   return (
-    <Pressable accessibilityRole="button" onPress={() => setDraft('')} className="self-start py-2">
+    <Pressable accessibilityRole="button" onPress={() => setDraft('')} className="min-h-[44px] justify-center self-start">
       <Text className="font-sans text-[12.5px] text-mut">Anything else today? Add a note</Text>
     </Pressable>
   );

@@ -11,7 +11,8 @@ import type { Phase } from '../store';
  *
  * Design note: the prototype's lastSettleKey is a single module-global because
  * it drives one render() function. Here each view (CheckIn / TodayPage)
- * calls useSettle once at its top, and only one is mounted per phase, so a useRef-per-caller is the correct scope: it tracks "have I, this
+ * calls useSettle once at its top, and only one is mounted per phase, so a
+ * useRef-per-caller is the correct scope: it tracks "have I, this
  * component instance, already settled this day+phase key?" A module-global
  * would wrongly suppress settling when two instances legitimately mount for the
  * same key (e.g. a remount). useRef keeps the guard local and per-instance.

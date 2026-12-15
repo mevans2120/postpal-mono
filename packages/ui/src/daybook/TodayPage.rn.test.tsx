@@ -105,6 +105,20 @@ describe('TodayPage', () => {
     expect(screen.queryByText('Anything else today? Add a note')).toBeNull();
   });
 
+  it('a day without a check-in (D5) after answered days shows neither the chart nor the card', () => {
+    const { checkin: _none, ...noCheckin } = getDay(avcUfe, 3);
+    renderPage(3, { 1: day1Answers, 2: { symptoms: { cramping: 1 } } }, noCheckin as DayContent);
+    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    expect(screen.queryByLabelText("Change today's answers")).toBeNull();
+  });
+
+  it('the chart counts answered days only within the last 5 calendar days (D6)', () => {
+    // Day 3 is outside chartDays(20), so day 20 has one day to show: the card, not the chart.
+    renderPage(20, { 3: { symptoms: { cramping: 1 } }, 20: { symptoms: { cramping: 1, discharge: 0 } } });
+    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    expect(screen.getByLabelText("Change today's answers")).toBeTruthy();
+  });
+
   it('an answer outside the range adds one flag that opens its interpreter', () => {
     const store = renderPage(3, { 3: { symptoms: { cramping: 3, fever: 0, nausea: 0, tiredness: 1, site: 0, constipation: 0 } } });
     expect(screen.getByText('Severe cramping is outside the usual range for day 3.')).toBeTruthy();

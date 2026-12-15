@@ -50,7 +50,7 @@ describe('Onboarding', () => {
     const store = mount();
     press('Continue');
     press("Yes, that's right");
-    expect(screen.getByText('Each morning, a one-tap check-in.')).toBeTruthy();
+    expect(screen.getByText('Each morning, a few questions about your symptoms.')).toBeTruthy();
     expect(screen.getByLabelText('Step 3 of 3')).toBeTruthy();
     press('Go to my Daybook');
     expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1 });

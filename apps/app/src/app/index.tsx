@@ -9,11 +9,11 @@ inFourDays.setDate(inFourDays.getDate() + 4);
 const pad = (n: number) => String(n).padStart(2, '0');
 const procedureDate = `${inFourDays.getFullYear()}-${pad(inFourDays.getMonth() + 1)}-${pad(inFourDays.getDate())}`;
 
-// Demo only: seeded answers for days 1 and 2, so jumping to day 3 and checking
-// in shows a three-day chart. Day 2 has no content; its labels come from the
-// procedure's symptom catalogue (D4). null = skipped; site 1 = "A bruise".
+// Demo only: seeded answers for day 2, so jumping to day 3 and checking in
+// shows a chart. Day 1 isn't seeded, so the first check-in starts blank; if it's
+// skipped, day 1 shows as an empty slot (S2). Day 2 has no content; its labels
+// come from the procedure's symptom catalogue (D4). site 1 = "A bruise".
 const initialAnswers: Record<number, DayAnswers> = {
-  1: { symptoms: { cramping: 2, fever: 0, nausea: 3, tiredness: null, site: 1 } },
   2: { symptoms: { cramping: 1, fever: 1, nausea: 0, tiredness: 2, site: 1, constipation: 1 } }
 };
 

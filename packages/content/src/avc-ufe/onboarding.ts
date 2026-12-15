@@ -19,7 +19,7 @@ export const onboarding: Onboarding = {
     eyebrow: 'HOW IT WORKS',
     hero: 'Starting the day after your procedure:',
     points: [
-      'Each morning, a one-tap check-in.',
+      'Each morning, a few questions about your symptoms.',
       "A page with what's typical that day, your medicines, and what you can and can't do yet.",
       'Look up any symptom to see what your clinic says about it.'
     ],

@@ -661,7 +661,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 
 **Steps:**
 1. **demo-pae test:** it has no `checkin`, so each day opens straight on today's page with no answers card (D5). Update its flow test to assert that, with no faces or check-in screens. Run it: it FAILS before the update and PASSES after.
-2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 cramping 2, fever 0, nausea 3, tiredness skipped, site 1 (a bruise); day 2 cramping 1, fever 1, nausea 0, tiredness 2, site 1, constipation 1).
+2. **Demo app:** pass `initialAnswers` for day 2 (day 2 only, so the first check-in starts blank: day 2 cramping 1, fever 1, nausea 0, tiredness 2, site 1, constipation 1).
    - The day switcher jumping to day 3 then shows a 3-point chart once she checks in.
    - Add a comment that the seed is demo-only.
    - Seeding a day 2 that has no content is fine: labels come from the catalogue (D4).

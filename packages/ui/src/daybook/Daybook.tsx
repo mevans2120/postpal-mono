@@ -10,9 +10,9 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { createDaybookStore, DaybookStoreContext, useDaybook } from '../store';
-import type { DaybookStore } from '../store';
+import type { DayAnswers, DaybookStore } from '../store';
+import { symptomsByDayFrom } from '../derive';
 import { CheckIn } from './CheckIn';
-import { NotedView } from './NotedView';
 import { TodayPage } from './TodayPage';
 import { NextBar } from './NextBar';
 import { DaySwitcher } from './DaySwitcher';
@@ -30,6 +30,8 @@ export interface DaybookProps {
   today?: Date;
   /** Open on the onboarding phase. Requires `patient` and `content.onboarding`. */
   startWithOnboarding?: boolean;
+  /** Seed earlier days' check-in answers (demo history for the chart). */
+  initialAnswers?: Record<number, DayAnswers>;
 }
 
 /**
@@ -38,20 +40,21 @@ export interface DaybookProps {
  *
  * In the `onboard` phase the body is the <Onboarding> view alone: it replaces
  * the scroll view, the Next bar, and the sheet host. Otherwise the body is
- * exactly one day view (check-in / noted / page), the Next bar, and the sheet
+ * exactly one day view (check-in / page), the Next bar, and the sheet
  * host. There is no in-app status line (the prototype's fake "9:41" + identity
  * row): the device's own status bar already shows the time.
  *
  * Phase dispatch mounts exactly ONE view — this one-view-per-phase model is
  * required for useSettle (its keyed first-render detection depends on the view
- * remounting on phase change), so we never keep all three mounted and toggle.
+ * remounting on phase change), so we never keep both mounted and toggle.
  */
 export function Daybook({
   content,
   initialDay = 5,
   patient,
   today,
-  startWithOnboarding = false
+  startWithOnboarding = false,
+  initialAnswers
 }: DaybookProps) {
   const canOnboard = Boolean(patient && content.onboarding);
   if (startWithOnboarding && !canOnboard) {
@@ -67,7 +70,11 @@ export function Daybook({
 
   const storeRef = useRef<DaybookStore>(undefined);
   if (!storeRef.current) {
-    storeRef.current = createDaybookStore(initialDay, { onboarding: startWithOnboarding });
+    storeRef.current = createDaybookStore(initialDay, {
+      onboarding: startWithOnboarding,
+      symptomsByDay: symptomsByDayFrom(content),
+      initialAnswers
+    });
   }
 
   // BottomSheetModalProvider lives HERE, inside the store context — not up in
@@ -116,21 +123,21 @@ function DaybookBody({ content, patient, today }: DaybookBodyProps) {
     return patient ? <Onboarding content={content} patient={patient} today={today} /> : null;
   }
 
+  // CheckIn owns its ScrollView (keyed by step, answers sharing the height),
+  // so it takes the scroll view's place rather than nesting inside it.
   return (
     <>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-6 pt-[22px] pb-6"
-        showsVerticalScrollIndicator={false}
-      >
-        {phase === 'checkin' ? (
-          <CheckIn key={key} day={day} />
-        ) : phase === 'noted' ? (
-          <NotedView key={key} day={day} />
-        ) : (
-          <TodayPage key={key} day={day} />
-        )}
-      </ScrollView>
+      {phase === 'checkin' ? (
+        <CheckIn key={key} day={day} content={content} />
+      ) : (
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-6 pt-[22px] pb-6"
+          showsVerticalScrollIndicator={false}
+        >
+          <TodayPage key={key} day={day} content={content} />
+        </ScrollView>
+      )}
       <NextBar day={day} />
       <SheetHost content={content} />
     </>

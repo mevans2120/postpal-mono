@@ -9,7 +9,10 @@ import { Onboarding } from './Onboarding';
 const patient = { firstName: 'Maya', procedureDate: '2027-02-12' };
 const today = new Date(2027, 1, 8);
 const mount = (p = patient) =>
-  renderWithStore(1, <Onboarding content={avcUfe} patient={p} today={today} />, { onboarding: true });
+  renderWithStore(1, <Onboarding content={avcUfe} patient={p} today={today} />, {
+    onboarding: true,
+    symptomsByDay: { 1: ['cramping'] } // day 1 has something to ask, so finishing opens the check-in
+  });
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Onboarding', () => {
@@ -47,7 +50,7 @@ describe('Onboarding', () => {
     const store = mount();
     press('Continue');
     press("Yes, that's right");
-    expect(screen.getByText('Each morning, a one-tap check-in.')).toBeTruthy();
+    expect(screen.getByText('Each morning, a few questions about your symptoms.')).toBeTruthy();
     expect(screen.getByLabelText('Step 3 of 3')).toBeTruthy();
     press('Go to my Daybook');
     expect(store.getState()).toMatchObject({ phase: 'checkin', day: 1 });

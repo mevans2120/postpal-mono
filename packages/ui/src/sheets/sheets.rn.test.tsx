@@ -37,23 +37,21 @@ describe('sheet system', () => {
     expect(screen.getByText('NEXT · LATER TODAY')).toBeTruthy();
   });
 
-  it('day 5: interpreter answers first — "Yes, that helps" records the note and advances', () => {
+  it('day 5: interpreter answers first — "Yes, that helps" closes the sheet', () => {
     const store = renderWithStore(5, <SheetBody content={avcUfe} />);
-    store.getState().openSheet('interpreter', { key: 'Warm / feverish', origin: 'chips' });
+    store.getState().openSheet('interpreter', { key: 'Warm / feverish' });
 
     expect(screen.getByText('WORTH CHECKING AT DAY 5')).toBeTruthy();
     expect(screen.getByText('THE ONE LINE YOUR CLINIC WATCHES')).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Yes, that helps'));
 
-    expect(store.getState().note).toBe('warm / feverish');
-    expect(store.getState().phase).toBe('page');
     expect(store.getState().sheet).toBeNull();
   });
 
   it('"Not quite" escalates in place: threshold gate + care + 911 line, and NO call button', () => {
     const store = renderWithStore(5, <SheetBody content={avcUfe} />);
-    store.getState().openSheet('interpreter', { key: 'Warm / feverish', origin: 'chips' });
+    store.getState().openSheet('interpreter', { key: 'Warm / feverish' });
 
     fireEvent.press(screen.getByLabelText('Not quite'));
 
@@ -73,8 +71,6 @@ describe('sheet system', () => {
 
     fireEvent.press(screen.getByLabelText('Back to today'));
 
-    expect(store.getState().note).toBe('warm / feverish');
-    expect(store.getState().phase).toBe('page');
     expect(store.getState().sheet).toBeNull();
   });
 
@@ -121,21 +117,21 @@ describe('sheet system', () => {
 
     expect(store.getState().sheet).toEqual({
       kind: 'interpreter',
-      payload: { key: 'Still feverish', origin: 'feel' }
+      payload: { key: 'Still feverish' }
     });
     expect(screen.getByText('EXPECTED THROUGH DAY 3')).toBeTruthy();
   });
 
-  it('day 3: a feel-origin "Yes, that helps" closes the sheet WITHOUT recording a note', () => {
-    const store = renderWithStore(3, <SheetBody content={avcUfe} />);
+  it('day 3: an interpreter opened from the feel sheet: "Yes, that helps" closes the sheet WITHOUT recording anything', () => {
+    const store = renderWithStore(3, <SheetBody content={avcUfe} />, { symptomsByDay: { 3: ['cramping'] } });
     store.getState().openSheet('feel');
     fireEvent.press(screen.getByLabelText('Still feverish'));
-    // now in the interpreter with origin 'feel' — resolving must just close,
-    // never record (only origin 'chips' records; the store owns that branch).
+    // now in the interpreter — resolving must just close,
+    // never record an answer or leave the check-in.
     fireEvent.press(screen.getByLabelText('Yes, that helps'));
 
     expect(store.getState().sheet).toBeNull();
-    expect(store.getState().note).toBeNull();
+    expect(store.getState().answers).toEqual({});
     expect(store.getState().phase).toBe('checkin');
   });
 

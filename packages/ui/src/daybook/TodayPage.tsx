@@ -1,39 +1,39 @@
-import type { DayContent } from '@postpal/content';
+import type { DayContent, ProcedureContent } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { HeroBlock } from './HeroBlock';
-import { Receipt } from '../primitives/Receipt';
-import { FaceGlyph } from '../primitives/FaceGlyph';
-import { faceReceiptText } from '../primitives/faces';
+import { HistoryChart } from './HistoryChart';
 import { renderCopy } from '../primitives/renderCopy';
 import { typography } from '../primitives/typography';
 import { useSettle, settleEntering } from '../primitives/useSettle';
-import { deriveDayView } from '../derive';
+import { deriveDayView, isCheckedIn } from '../derive';
 import { useDaybook } from '../store';
 
 export interface TodayPageProps {
   day: DayContent;
+  /** Supplies the symptom catalogue (D4) and each day's check-in for the history chart. */
+  content: ProcedureContent;
 }
 
 /**
- * The page phase (prototype render lines 984–1060): hero + two receipts above
- * the fold, then the four question-led chapters. Chapters 2 and 3 shrink as the
- * recovery does — BACK/NOT YET lines drop when null, and the medicines chapter
- * disappears entirely once meds is null (day 20). Assumes state.face is set.
+ * The page phase (prototype render lines 984–1060; design:
+ * checkin-symptoms-only.html screen 3): the hero, today's answers, then the
+ * four question-led chapters. Chapters 2 and 3 shrink as the recovery does —
+ * BACK/NOT YET lines drop when null, and the medicines chapter disappears
+ * entirely once meds is null (day 20).
+ *
+ * Today's answers are the history chart as soon as today is answered, one bar
+ * on day 1 (R4); a day with nothing answered today shows nothing (D5). Call
+ * and above-range flags live in the chart's rows (R1, R3), never in boxes.
  */
-export function TodayPage({ day }: TodayPageProps) {
+export function TodayPage({ day, content }: TodayPageProps) {
   const dayNum = useDaybook((s) => s.day);
   const phase = useDaybook((s) => s.phase);
-  const face = useDaybook((s) => s.face);
-  const note = useDaybook((s) => s.note);
   const logged = useDaybook((s) => s.logged[s.day] ?? 0);
-  const reopenCheckin = useDaybook((s) => s.reopenCheckin);
-  const reopenNoted = useDaybook((s) => s.reopenNoted);
+  const hasAnswers = useDaybook((s) => isCheckedIn(s.answers[s.day]));
   const openSheet = useDaybook((s) => s.openSheet);
   const settle = useSettle(dayNum, phase);
   const reduceMotion = useReducedMotion();
-
-  if (face === null) return null;
 
   const medsLine = deriveDayView(day, logged).medsLine;
 
@@ -41,32 +41,14 @@ export function TodayPage({ day }: TodayPageProps) {
     <>
       <HeroBlock day={day} className="mt-[30px]" />
 
-      {/* face receipt — reflects the selected face, tap to change how today feels */}
-      <Receipt
-        icon={<FaceGlyph index={face} selected size={30} />}
-        onActivate={reopenCheckin}
-        label="Change how today feels"
-        settle={settle}
-      >
-        Today feels: <Text className="font-serif-italic text-pine">{faceReceiptText(face)}</Text>
-      </Receipt>
-
-      {/* note receipt — the pine ✓ dot; the note renders as a plain string
-          child, never through renderCopy — the XSS-safe port of the
-          prototype's esc(). */}
-      <Receipt
-        icon={
-          <View className="w-[30px] h-[30px] rounded-full bg-pine-soft items-center justify-center">
-            <Text className="text-pine text-[15px] font-sans-bold">✓</Text>
+      {/* today's answers */}
+      <Animated.View entering={settleEntering(settle, reduceMotion, 60)}>
+        {hasAnswers ? (
+          <View className="mt-[18px]">
+            <HistoryChart content={content} />
           </View>
-        }
-        onActivate={reopenNoted}
-        label="Change what you noted"
-        settle={settle}
-        delayMs={60}
-      >
-        Noted: <Text className="font-serif-italic text-pine">{note}</Text>
-      </Receipt>
+        ) : null}
+      </Animated.View>
 
       {/* chapter 1: the reading */}
       <Animated.View entering={settleEntering(settle, reduceMotion, 120)}>

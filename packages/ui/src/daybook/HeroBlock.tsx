@@ -6,15 +6,14 @@ import { useDaybook } from '../store';
 
 export interface HeroBlockProps {
   day: DayContent;
-  /** Outer-wrapper margin, e.g. "mt-[34px]" (noted) or "mt-[30px]" (page). */
+  /** Outer-wrapper margin, e.g. "mt-[30px]" on today's page. */
   className?: string;
 }
 
 /**
  * Eyebrow + truncated hero on a hairline rule (prototype heroBlockHTML, lines
  * 546–555). Tapping the hero toggles the full sentence back in place; the
- * hairline stays. Shared by NotedView and TodayPage — CheckIn shows the full
- * hero with no hairline and no toggle, so it does NOT use HeroBlock.
+ * hairline stays. Used by TodayPage; CheckIn shows no hero at all.
  *
  * RN's Pressable already gives press states and — on web, via RNW — focus +
  * Enter/Space activation, so unlike the DOM version there's no onKeyDown to

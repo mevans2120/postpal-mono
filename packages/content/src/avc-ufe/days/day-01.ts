@@ -114,6 +114,16 @@ export const day01: DayContent = {
     "quiet": "After the 9:00 doses, nothing until morning. Rest.",
     "paired": "Tasha is paired and can log doses for you."
   },
+  // PLACEHOLDER — needs clinic sign-off: every `usual` range below.
+  "checkin": {
+    "symptoms": [
+      { "id": "cramping", "usual": [2, 3], "interpreter": "Cramping is intense" },
+      { "id": "fever", "usual": [0, 1], "interpreter": "Fever or chills" },
+      { "id": "nausea", "usual": [0, 2], "interpreter": "Nausea" },
+      { "id": "tiredness", "usual": [1, 3] },
+      { "id": "site" }
+    ]
+  },
   "interpreters": {
     "Cramping is intense": {
       "tag": "EXPECTED ON DAY 1",

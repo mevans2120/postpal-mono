@@ -4,7 +4,7 @@
 
 **Goal:** Replace the one-tap face check-in with a symptoms-only check-in: one screen per likely symptom for the day (None / Mild / Moderate / Severe, or skip), landing straight on today's page. There is no overall-feeling question and there are no faces. From day 2, today's page charts how much she reported each day, and tapping a day shows its answers.
 
-**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the per-day load and history selection. The UI swaps `CheckIn` and the noted phase for symptom screens, swaps the receipts on today's page for an answers card or the history chart, and removes the face glyphs.
+**Architecture:** Symptoms are clinic content. Each procedure has a symptom catalogue, and each day lists which symptoms to ask about, optionally with a usual range and an interpreter to link to. The store keeps every day's answers for the session, like `logged`, and steps through the check-in with a `checkinStep`. Pure helpers in `derive.ts` do the range checks, the per-day load, and which days the chart shows (`chartDays`, with `isCheckedIn` deciding which of them count as answered). The UI swaps `CheckIn` and the noted phase for symptom screens, swaps the receipts on today's page for an answers card or the history chart, and removes the face glyphs.
 
 **Tech Stack:** Zod (`packages/content`), Zustand vanilla store, React Native + NativeWind, `react-native-svg` (already a dependency), Jest (`content`, `ui` node, `ui-rn` with jest-expo + RNTL).
 
@@ -22,14 +22,14 @@
 |---|---|---|
 | D0 | **No overall-feeling question and no faces anywhere.** The check-in asks only about the day's likely symptoms. `faces.ts`, `FaceGlyph.tsx` and their tests are deleted. | Agreed with Jay (Dec 14): asking her to sum up how she feels is subjective; concrete symptoms aren't. |
 | D1 | **The "noted" phase goes away**: the "Anything to note today?" step and its chips. The check-in ends on today's page. **The free-text note stays, as a secondary action:** a quiet `Anything else today? Add a note` link under today's answers on today's page, never a check-in step. "Feeling something?" (Next bar → interpreter sheet) is unchanged. | Concept 2b lands on today's page with no extra step, and the symptom screens now do the chips' job on days 1–5. The note is the only place for something we didn't think to ask about (the old "Something else…" chip), so it stays, but nothing blocks landing on the page. |
-| D2 | **Usual ranges are optional content.** If a day's symptom has no `usual`, no range check or flag is shown. The AVC/UFE ranges added in Task 2 are **placeholders**, marked `// PLACEHOLDER — needs clinic sign-off`. | Every clinical claim comes from the clinic. The schema can ship before the numbers do. |
+| D2 | **Usual ranges are optional content.** If a day's symptom has no `usual`, no range check or flag is shown. The AVC/UFE ranges added in Task 2 are **placeholders**, marked `// PLACEHOLDER — needs clinic sign-off` (confirmed Dec 15: ship placeholders for now). | Every clinical claim comes from the clinic. The schema can ship before the numbers do. |
 | D3 | **Answers live in the store for the session**, like `logged`. The demo app seeds earlier days with `initialAnswers`. No persistence or backend. | Prototype scope; the chart needs history to show. |
 | D4 | **Symptom labels come from a procedure-level catalogue** (`content.symptoms`), not from each day. | A past day (e.g. a seeded day 2 with no content) still needs labels in the tap-for-details list. |
 | D5 | **A day without `checkin` has nothing to ask, so it opens straight on today's page** (demo-pae), with no answers card. | Keeps the "second procedure with zero UI changes" guarantee. |
-| D6 | **The chart appears once she has answered 2 or more days up to today, and shows the last 5.** A day counts as answered once any symptom has been answered or skipped. Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
-| D8 | **Some symptoms have their own answers instead of None–Severe.** The puncture site asks *what she sees*: `Looks fine` / `A bruise` / `Swelling or a lump` / `Bleeding or oozing`. An answer can be marked `call`, which puts a **"call your clinic today"** line on today's page with the clinic's own instruction. | AVC's UFE packet (`care-tracker-monorepo/docs/beta-test-dr-constantino/procedureinformationavc/UAE.pdf` p.1): check the site for swelling or bleeding; call if "a ball builds up under the skin" or for "light bleeding/oozing". A bruise is expected (our day-1 copy). Severity doesn't describe that. |
+| D6 | **Revised Dec 15 (R4):** the chart shows from day 1, as soon as today is answered; the answers card is gone. **The chart appears once she has answered today and 2 or more of the days it shows, and it shows the last 5 calendar days** (today and the 4 before it, never before day 1). Answers older than those 5 days don't count toward the 2. A day counts as answered once any symptom has been answered or skipped. A day she didn't check in is an empty slot, not left out (decided Dec 15, S2: it's fine not to log every day). Day 1 shows the answers card instead. | "One check-in isn't a history"; five columns fit the phone. |
+| D8 | **Revised Dec 15 (R1):** no call box and no "Call {contact}" line; the row reads "… · call your clinic" with the clinic's note under it. **Some symptoms have their own answers instead of None–Severe.** The puncture site asks *what she sees*: `Looks fine` / `A bruise` / `Swelling or a lump` / `Bleeding or oozing`. An answer can be marked `call`, which puts a **"call your clinic today"** line on today's page with the clinic's own instruction. | AVC's UFE packet (`care-tracker-monorepo/docs/beta-test-dr-constantino/procedureinformationavc/UAE.pdf` p.1): check the site for swelling or bleeding; call if "a ball builds up under the skin" or for "light bleeding/oozing". A bruise is expected (our day-1 copy). Severity doesn't describe that. |
 | D9 | **Added from the packet:** the puncture site (days 1–3, D8) and constipation (days 2–5, None–Severe; packet p.3: the pain medicines cause it). | Both come from the clinic's own discharge instructions, not invented. |
-| D7 | **Chart form: stacked bars in muted per-symptom colours** (decided Dec 14). One bar per day; each reported symptom is a block as tall as its units (`symptomUnits`: None 0 → Severe 3, choice symptoms 0/1/3, skipped 0), stacked in catalogue order. The bars scale to the busiest day shown (at least 6 units). The day in front (today on mount, or the tapped day) is in full colour and the other days soften; there are no labels in the chart and no selection box. Tapping a symptom in the details list fades every other symptom. | The user chose muted colours over one-colour and labelled versions; the list underneath names the blocks, so colour is never the only cue. |
+| D7 | **Revised Dec 15 (R3, R2):** flags live in the chart rows ("{level} · more than usual"), and only answers above the range are flagged. **Chart form: stacked bars in muted per-symptom colours** (decided Dec 14). One bar per day; each reported symptom is a block as tall as its units (`symptomUnits`: None 0 → Severe 3, choice symptoms 0/1/3, skipped 0), stacked in catalogue order. The bars scale to the busiest day shown (at least 6 units). The day in front (today on mount, or the tapped day) is in full colour and the other days soften; there are no labels in the chart and no selection box. Tapping a symptom in the details list fades every other symptom. | The user chose muted colours over one-colour and labelled versions; the list underneath names the blocks, so colour is never the only cue. |
 
 Copy rules carried in: state facts, never how she feels; feedback names the range ("usual for day 3"), never a verdict; no "improving". The chart title is `Your symptoms so far`.
 
@@ -246,7 +246,7 @@ export const SEVERITY = [
 **Step 1: Failing tests** (append to `derive.test.ts`):
 
 ```ts
-import { rangeStatus, symptomLoad, symptomUnits, historyDays, outsideRange } from './derive';
+import { rangeStatus, symptomLoad, symptomUnits, isCheckedIn, chartDays, outsideRange } from './derive';
 import type { DayAnswers } from './store';
 
 const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms });
@@ -254,7 +254,7 @@ const a = (symptoms: Record<string, number | null>): DayAnswers => ({ symptoms }
 it('rangeStatus: usual / outside / null when the clinic gave no range', () => {
   expect(rangeStatus(2, [1, 2])).toBe('usual');
   expect(rangeStatus(3, [1, 2])).toBe('outside');
-  expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside
+  expect(rangeStatus(0, [1, 2])).toBe('outside');   // less than usual is also outside (outsideRange still never flags None)
   expect(rangeStatus(2, undefined)).toBeNull();
 });
 it('choice symptoms: first answer adds 0, a call answer adds 3, any other answer adds 1', () => {
@@ -285,12 +285,15 @@ it('symptomUnits stacks in catalogue order and leaves out zero answers', () => {
   ]);
   expect(symptomUnits(a({ site: 2 }), cat)).toEqual([{ id: 'site', units: 3, call: true }]);
 });
-it('historyDays: answered days up to today, last 5, ascending', () => {
-  const x = a({ cramping: 1 });
-  const ans = { 1: x, 2: x, 3: x, 5: x, 6: x, 7: x, 9: a({ cramping: null }) }; // a skip still counts as answered
-  expect(historyDays(ans, 3)).toEqual([1, 2, 3]);
-  expect(historyDays(ans, 9)).toEqual([3, 5, 6, 7, 9]);
-  expect(historyDays({ 1: a({}) }, 1)).toEqual([]); // nothing answered yet
+it('isCheckedIn: once any symptom is answered or skipped', () => {
+  expect(isCheckedIn(undefined)).toBe(false);
+  expect(isCheckedIn(a({}))).toBe(false);
+  expect(isCheckedIn(a({ cramping: null }))).toBe(true); // a skip still counts as answered
+});
+it('chartDays: the last 5 calendar days up to today, never before day 1 (S2)', () => {
+  expect(chartDays(2)).toEqual([1, 2]);
+  expect(chartDays(5)).toEqual([1, 2, 3, 4, 5]);
+  expect(chartDays(9)).toEqual([5, 6, 7, 8, 9]);
 });
 it('outsideRange lists answered symptoms outside the day range, in day order', () => {
   const day = { checkin: { symptoms: [
@@ -300,6 +303,13 @@ it('outsideRange lists answered symptoms outside the day range, in day order', (
   ] } };
   const out = outsideRange(day as never, a({ cramping: 3, fever: 1, nausea: 3 }));
   expect(out).toEqual([{ id: 'cramping', level: 3, interpreter: 'Cramping more' }]);
+});
+it('outsideRange never flags None, even below the usual range; Mild below a range still is', () => {
+  const day = { checkin: { symptoms: [
+    { id: 'cramping', usual: [2, 3] as [number, number] },
+    { id: 'tiredness', usual: [2, 3] as [number, number] }
+  ] } };
+  expect(outsideRange(day as never, a({ cramping: 0, tiredness: 1 }))).toEqual([{ id: 'tiredness', level: 1 }]);
 });
 ```
 
@@ -340,17 +350,20 @@ export function callFlags(day: Pick<DayContent, 'checkin'>, catalogue: Record<st
   });
 }
 
-export const historyDays = (answers: Record<number, DayAnswers>, today: number, max = 5): number[] =>
-  Object.keys(answers).map(Number)
-    .filter((d) => d <= today && Object.keys(answers[d].symptoms).length > 0)
-    .sort((x, y) => x - y)
-    .slice(-max);
+/** A day counts as checked in once any symptom is answered or skipped (D6). */
+export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
+  !!ans && Object.keys(ans.symptoms).length > 0;
+
+/** The chart's columns (D6, S2): calendar days, so a day with no check-in is an empty slot. */
+export const chartDays = (today: number, max = 5): number[] =>
+  Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
 
 export interface OutsideItem { id: string; level: number; interpreter?: string }
+/** None (level 0) is never outside, even below a range: having none of a symptom is not something to flag. Mild below a range still is. */
 export function outsideRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): OutsideItem[] {
   return (day.checkin?.symptoms ?? []).flatMap((s) => {
     const level = ans.symptoms[s.id];
-    return level != null && rangeStatus(level, s.usual) === 'outside'
+    return level != null && level > 0 && rangeStatus(level, s.usual) === 'outside'
       ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
   });
 }
@@ -517,8 +530,9 @@ Chart form is decided (D7): stacked bars, muted per-symptom colours.
 **Spec (`checkin-chart-stacked-final.html`):**
 - **Card:** white, `rounded-[16px]`, line border, title `Your symptoms so far` (serif italic, muted).
 - **Colours:** add seven tokens `sym-1` … `sym-7` to `tokens.js`: `#b5603f`, `#45ad8f`, `#b98a24`, `#7f9ce0`, `#bc5d84`, `#97bd5c`, `#7b60b5`. A symptom's colour is its position in the procedure's catalogue (first symptom `sym-1`, and so on), so a symptom keeps its colour every day; never cycle. This palette passed the dataviz validator (light mode) for colour-blind separation only because the details list names every block; keep the list. Add a content test that every catalogue has at most 7 symptoms.
-- **Columns:** one per day from `historyDays(answers, today)`, evenly spaced, with labels `DAY n` and `TODAY` below (muted; pine for the day in front). No axis, gridlines, numbers, legend or labels in the plot.
+- **Columns:** one per day from `chartDays(today)`, evenly spaced, with labels `DAY n` and `TODAY` below (muted; pine for the day in front). No axis, gridlines, numbers, legend or labels in the plot.
 - **Bars:** 30px wide. Blocks come from `symptomUnits(ans, content.symptoms)`, bottom first. Each block is `units × unit` tall, where `unit = plotHeight / max(MIN_CHART_UNITS, largest load shown)`, with a 2px surface gap between blocks and rx 2. A `call` block gets a 1.5px ink outline. A day with nothing reported shows a 3px muted stub so it can still be tapped.
+- **A day with no check-in (S2, `checkin-later-days.html` S2/S4):** no bar; a small hollow ring (`line-strong`, #cbbfb0, 1.2px) on the baseline, and its `DAY n` label one step lighter. It is still tappable (`accessibilityLabel="Day n: no check-in"`); its details panel reads `No check-in this day.` (muted), with no rows, no hint and no change link. The spoken summary reads "day n no check-in". Never call it missed.
 - **The day in front:** today on mount, or the tapped day. Its blocks are at full opacity; every other day's blocks are at 0.32. No ring or box.
 - **Tapping a day:** each day is a `Pressable` over its column, with a hit target of at least 44pt and `accessibilityLabel="{Day n|Today}: show answers"`.
   - Absolute `top`/`left`, block heights and the colours come from computed geometry as inline `style`/SVG props. That's technically necessary (dynamic values), so add the justifying comment, as MedRailSheet does.
@@ -554,6 +568,12 @@ it('has a spoken summary of what she reported each day', () => {
 it('stacks one block per reported symptom, in catalogue order', () => {
   /* testIDs "block-{day}-{symptomId}": day 1 has cramping and nausea blocks, no fever block (None) */
 });
+it('a day with no check-in is an empty slot that says so when tapped (S2)', () => {
+  /* answers for days 1, 2, 4; today = 4 */
+  fireEvent.press(screen.getByLabelText('Day 3: no check-in'));
+  expect(screen.getByText('No check-in this day.')).toBeTruthy();
+  expect(screen.queryByText('Tap a symptom to follow it across the days.')).toBeNull();
+});
 it('the day in front is full colour and other days are softened', () => {
   fireEvent.press(screen.getByLabelText('Day 2: show answers'));
   /* block-2-* opacity 1; block-3-* opacity 0.32 */
@@ -581,10 +601,10 @@ it('tapping a symptom row follows it across days', () => {
 
 **Spec (`checkin-symptoms-only.html` screen 3 and the day-3 page):**
 - **Top of the page:** `HeroBlock`, then:
-  - **Fewer than 2 history days** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
+  - **Today answered, but fewer than 2 answered days within `chartDays(today)`** → `AnswersCard`: one row per symptom, e.g. `moderate · usual for day 1` / `severe · outside the usual` (clay-deep) / `none` / `skipped`, plus `change →` (`reopenCheckin`). There is no "Feeling" row. The range text appears only when the day has a `usual`.
   - **No answers at all** (a day without `checkin`, D5) → no card.
-  - **Otherwise** → `HistoryChart`.
-- **Call flags (D8), first and above any range flags:** for each `callFlags` item, one clay-soft line headed **`{Option} at the {label lowercased}.`** (e.g. "Swelling or a lump at the puncture site."), then the option's `note`, then `Call {meta.contactName} today.` No phone button (deviation #3 still holds; the storyboard mockup asks whether to change that).
+  - **Today answered and 2 or more answered days within `chartDays(today)`** → `HistoryChart`.
+- **Call flags (D8), first and above any range flags:** for each `callFlags` item, one clay-soft line headed **`{Option} at the {label lowercased}.`** (e.g. "Swelling or a lump at the puncture site."), then the option's `note`, then `Call {meta.contactName} today.` No phone button (deviation #3 holds; decided Dec 15, M3: no call button).
   - **Answers card:** a call answer reads e.g. `swelling or a lump · call your clinic` in clay-deep.
 - **Range flags:** for each `outsideRange` item, one clay-soft line: **`{Severity} {label lowercased} is outside the usual range for day {n}.`** `What your clinic says →`. When the item has an `interpreter`, tapping opens `openSheet('interpreter', { key, origin: 'feel' })`; without one, show the sentence alone with no link.
 - **The note, a secondary action (D1):** under today's answers (the answers card, or the chart's details when today is in front), a muted text link `Anything else today? Add a note` (`text-mut`, 12.5px, no button chrome), after `change today's answers →`. Tapping it opens the inline input from today's `NotedView` (move it into a small `NoteField` component: placeholder `A few words is plenty`, `note it` / `back`), which calls `setNote`. Once saved, the link is replaced by the note itself in a `Note` row (ink, regular weight) with `edit` beside it. Earlier days show their note as a `Note` row with no edit. The chart's spoken summary appends "note: {text}".
@@ -641,7 +661,7 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 
 **Steps:**
 1. **demo-pae test:** it has no `checkin`, so each day opens straight on today's page with no answers card (D5). Update its flow test to assert that, with no faces or check-in screens. Run it: it FAILS before the update and PASSES after.
-2. **Demo app:** pass `initialAnswers` for days 1 and 2 (the concept's data: day 1 cramping 2, fever 0, nausea 3, tiredness skipped, site 1 (a bruise); day 2 cramping 1, fever 1, nausea 0, tiredness 2, site 1, constipation 1).
+2. **Demo app:** pass `initialAnswers` for day 2 (day 2 only, so the first check-in starts blank: day 2 cramping 1, fever 1, nausea 0, tiredness 2, site 1, constipation 1).
    - The day switcher jumping to day 3 then shows a 3-point chart once she checks in.
    - Add a comment that the seed is demo-only.
    - Seeding a day 2 that has no content is fine: labels come from the catalogue (D4).
@@ -656,11 +676,11 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 2. Make sure Metro is running on 8081 (`lsof -i :8081`; reuse it if it is), then relaunch: `xcrun simctl terminate booted com.mevans212.app; xcrun simctl launch booted com.mevans212.app`.
 3. **Walk:**
    - Onboarding → day 1 check-in: 5 symptom screens (no feeling question, no faces; the 5th is the puncture site with its own answers), then today's page with the answers card.
-   - Re-check in on day 1 with "Swelling or a lump": the call line appears above everything else, with the clinic's note.
+   - Re-check in on day 1 with "Swelling or a lump": the call line appears above the range lines, with the clinic's note.
    - Long-press the switcher → Day 3 → check in with cramping Severe: the chart with 3 days, a flag line that opens the "Cramping more" interpreter, and tapping day 1 swaps the details.
 4. Check against the design files that every screen fills the phone with no clipped text at the 4-answer layout on the smallest simulator (iPhone SE).
 5. Use VoiceOver (or the accessibility inspector) to confirm the question announcement on each step and the chart's spoken summary.
-6. Open a PR from `feat/checkin-rating`. Its description must call out D0 (no feeling question or faces), D1 (note step removed; the note is now a link on today's page) and D2 (placeholder ranges).
+6. Open a PR from `feat/checkin-build`. Its description must call out D0 (no feeling question or faces), D1 (note step removed; the note is now a link on today's page) and D2 (placeholder ranges).
 
 ---
 
@@ -669,4 +689,4 @@ Update the existing `daybook.rn.test.tsx` flows that press a face and expect the
 - **Real usual ranges per symptom per day**, from the clinic, to replace the placeholders in Task 2. The packet's pain goal ("less than 5 on a 1–10 scale") is the place to start for cramping.
 - **The clinic's sign-off on the puncture-site wording** (D8 notes), and on whether a cool, numb or discoloured leg (a call trigger in the packet) should be its own question.
 - Whether Carrie's record (the clinic side) receives the answers. Out of scope here; the store shape (`answers`) is what it would read.
-- **Days 6–20** (not in this build; see `checkin-rating-overview.md`, "Days 6–20"): which days ask, which questions retire and arrive, the two day-20 symptoms (first period, passed tissue), the seven-colour cap, and what the chart shows past day 5.
+- **Days 6–20** (not in this build; see `checkin-rating-overview.md`, "Days 6–20"): which days ask, which questions retire and arrive, the two day-20 symptoms (first period, passed tissue), and the seven-colour cap. Decided Dec 15: past day 5 the chart shows the last 5 days (option A), and skipped days show as empty slots within those 5 calendar days (option S2).

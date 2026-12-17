@@ -12,11 +12,12 @@ The clinic is the customer. Fewer 72-hour phone calls and better follow-up imagi
 
 ## What the prototype shows
 
-One flow, repeated across five post-procedure days (1, 3, 5, 10, 20), so you can feel the recovery arc change under a single interface. Each day moves through three states:
+One flow, repeated across five post-procedure days (1, 3, 5, 10, 20), so you can feel the recovery arc change under a single interface. Each day moves through two states:
 
-1. Morning check-in: a five-face scale answering "how are you today?" in one tap. Nothing else competes for attention.
-2. Noted: the check-in becomes a receipt, then offers the day's symptom chips ("cramping is intense," "still feverish," "first period, heavier").
-3. Today's page: four question-led chapters. What's typical today, what you can do and not yet, your medicines today, and what's ahead.
+1. Morning check-in: one screen per symptom the clinic expects that day (cramping, fever or chills, nausea, tiredness, discharge, constipation), two to six screens depending on the day. Each is answered None, Mild, Moderate or Severe, or skipped. The puncture site (days 1 to 3) asks what she sees instead: looks fine, a bruise, swelling or a lump, or bleeding or oozing. There is no overall-feeling question.
+2. Today's page: her answers first. On her first check-in that is a list of each answer; once she has checked in on two of the last five days it is a chart of what she reported each day, and tapping a day shows its answers. An answer outside the clinic's usual range for that day adds a line naming it, linked to the matching interpreter. A puncture-site answer the clinic asks to hear about adds a "call your clinic today" line with the clinic's instruction. An optional free-text note sits under the answers. Then four question-led chapters: what's typical today, what you can do and not yet, your medicines today, and what's ahead.
+
+The usual ranges are placeholders pending clinic sign-off.
 
 Tapping a worrying symptom opens the interpreter: a sheet that names the fear, says whether it's expected on this day, gives the clinic's own threshold ("call if it reaches 101 degrees"), and ends by offering to call a named human, Carrie, PA-C. The bottom nav carries one shifting "Next" slot that means different things as recovery moves on: the next dose on day 1, a lifting-restriction clearing on day 10, the first cycle check-in on day 20.
 
@@ -48,13 +49,13 @@ Deployment is static: Vercel serves the `prototypes` directory with clean URLs, 
 
 ## What it deliberately leaves out
 
-No backend, persistence, notifications, or auth: state resets on reload. No night theming. No standalone symptom catalog beyond each day's chips. The call button is a dead end with a pressed state. This is a concept prototype built to test the flow, not production code.
+No backend, persistence, notifications, or auth: state resets on reload. No night theming. The call button is a dead end with a pressed state. This is a concept prototype built to test the flow, not production code.
 
 ## What we're testing
 
 Carry these four questions into review sessions:
 
-1. Do the unlabeled hero and receipt rows read as tappable without "edit" labels?
+1. Does the unlabeled hero read as tappable, and is `change →` on the answers card enough to show the answers can be changed?
 2. Does the Next slot's shifting meaning across days (dose to milestone to cycle) read as intentional?
-3. Does the check-in feel like answering a person, with a good day done in two taps and no instructions?
+3. Can she get through the symptom check-in (one symptom per screen, four answers or skip, two to six screens a day) with no instructions, landing on today's page with no step in between?
 4. Does day 20 still feel like the same product with no meds and no restrictions?

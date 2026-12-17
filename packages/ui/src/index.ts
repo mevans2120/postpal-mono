@@ -13,6 +13,7 @@ export {
   useDaybook
 } from './store';
 export type {
+  DayAnswers,
   DaybookState,
   DaybookStore,
   Phase,

@@ -1,4 +1,5 @@
-import type { DayContent, MedRail, Next, OnboardingToken } from '@postpal/content';
+import type { DayContent, MedRail, Next, OnboardingToken, ProcedureContent, Symptom } from '@postpal/content';
+import type { DayAnswers } from './store';
 
 export interface DayView {
   medrail: MedRail | undefined;
@@ -84,4 +85,59 @@ export function procedureDateFacts(isoDate: string, today: Date): ProcedureDateF
   const days = Math.round((proc.getTime() - start.getTime()) / 86_400_000);
   const countdown = days > 1 ? `IN ${days} DAYS` : days === 1 ? 'TOMORROW' : days === 0 ? 'TODAY' : null;
   return { longDate: `${MONTHS[m - 1]} ${d}`, countdown };
+}
+
+export type RangeStatus = 'above' | 'usual' | 'below' | null;
+/** Where an answer sits against the day's usual range (R2); null when there is no range or no answer. */
+export const rangeStatus = (level: number | null | undefined, usual?: readonly [number, number]): RangeStatus =>
+  !usual || level == null ? null : level > usual[1] ? 'above' : level < usual[0] ? 'below' : 'usual';
+
+export const MIN_CHART_UNITS = 6;  // chart scale floor (D7)
+/** One answer's units. Choice symptoms (D8): first answer 0, a `call` answer 3, any other 1. Scale symptoms: their level. Skipped: 0. */
+export function answerUnits(id: string, v: number | null | undefined, catalogue: Record<string, Symptom> = {}): number {
+  if (v == null) return 0;
+  const opts = catalogue[id]?.options;
+  return opts ? (v === 0 ? 0 : opts[v]?.call ? 3 : 1) : v;
+}
+/** Stack blocks for one day, bottom first, in catalogue order; zero-unit answers are left out. */
+export function symptomUnits(ans: DayAnswers, catalogue: Record<string, Symptom>): { id: string; units: number; call: boolean }[] {
+  return Object.keys(catalogue).flatMap((id) => {
+    const v = ans.symptoms[id];
+    const units = answerUnits(id, v, catalogue);
+    return units ? [{ id, units, call: v != null && !!catalogue[id].options?.[v]?.call }] : [];
+  });
+}
+/** A day's total units: the sum of its chart blocks, so the chart's scale and its blocks always agree. */
+export function symptomLoad(ans: DayAnswers, catalogue: Record<string, Symptom>): number {
+  return symptomUnits(ans, catalogue).reduce((n, b) => n + b.units, 0);
+}
+
+/** A day counts as checked in once any symptom is answered or skipped (D6). */
+export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
+  !!ans && Object.keys(ans.symptoms).length > 0;
+
+/** The chart's columns (D6, S2): calendar days, so a day with no check-in is an empty slot. */
+export const chartDays = (today: number, max = 5): number[] =>
+  Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
+
+export interface AboveItem { id: string; level: number; interpreter?: string }
+/**
+ * Answered symptoms above the day's usual range, in day order (R2). Only
+ * worse than usual is flagged; below the range or inside it raises nothing.
+ */
+export function aboveRange(day: Pick<DayContent, 'checkin'>, ans: DayAnswers): AboveItem[] {
+  return (day.checkin?.symptoms ?? []).flatMap((s) => {
+    const level = ans.symptoms[s.id];
+    return level != null && rangeStatus(level, s.usual) === 'above'
+      ? [{ id: s.id, level, interpreter: s.interpreter }] : [];
+  });
+}
+
+/** Each day's check-in symptom ids, in order, for the store (DaybookStoreOptions.symptomsByDay). Days without a check-in are left out (D5). */
+export function symptomsByDayFrom(content: Pick<ProcedureContent, 'days'>): Record<number, string[]> {
+  return Object.fromEntries(
+    Object.entries(content.days).flatMap(([d, day]) =>
+      day.checkin ? [[Number(d), day.checkin.symptoms.map((s) => s.id)]] : []
+    )
+  );
 }

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { demoPae, avcUfe, listDays } from '@postpal/content';
 import { Daybook } from './Daybook';
 
@@ -24,14 +24,24 @@ describe('demo PAE receipt — a second procedure with zero UI changes', () => {
     expect(screen.getByText('DAY 1 · MORNING CHECK-IN')).toBeTruthy();
     // PAE-specific hero, not the UFE prototype copy — proves it's rendering THIS content
     expect(screen.getByText(/tender day/)).toBeTruthy();
-    // five faces render from the shared UI, regardless of procedure
-    expect(screen.getAllByRole('button', { name: /day$/ })).toHaveLength(5);
   });
 
-  it('drives a full check-in → page flow with the new content', () => {
+  it('has no check-in content, so the day opens straight on today\'s page with no check-in screens and no answers (D5)', () => {
     render(<Daybook content={demoPae} initialDay={1} />);
-    fireEvent.press(screen.getByLabelText('a good day'));
-    fireEvent.press(screen.getByLabelText('Nothing new'));
+    expect(demoPae.days[1].checkin).toBeUndefined();
+    // no check-in screens: no step count, no symptom question, no Skip
+    expect(screen.queryByText(/\d+ OF \d+$/)).toBeNull();
+    expect(screen.queryByText(/today\?$/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    // today's page, with no answers card, chart or note link
+    expect(screen.getByText("What's typical today")).toBeTruthy();
+    expect(screen.queryByLabelText("Change today's answers")).toBeNull();
+    expect(screen.queryByText('Your symptoms so far')).toBeNull();
+    expect(screen.queryByText('Anything else today? Add a note')).toBeNull();
+  });
+
+  it("renders today's page with the new content", () => {
+    render(<Daybook content={demoPae} initialDay={1} />);
     // the same question-led chapters render for PAE content...
     expect(screen.getByText("What's typical today")).toBeTruthy();
     expect(screen.getByText('What you can do — and not yet')).toBeTruthy();

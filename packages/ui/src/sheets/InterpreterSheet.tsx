@@ -6,7 +6,7 @@ import { useDaybook } from '../store';
 import { colors } from '../../tokens';
 
 // react-native-svg props take literal color values, not Tailwind classNames
-// (see FaceGlyph.tsx for the same pattern), so the alert-icon stroke reads the
+// (HistoryChart.tsx uses the same pattern), so the alert-icon stroke reads the
 // alert color from tokens.js.
 const ALERT = colors.alert;
 
@@ -36,9 +36,8 @@ export interface InterpreterSheetProps {
  * The symptom interpreter (prototype interpreterHTML, lines 729–758). The answer
  * view leads with what the symptom means and the one line the clinic watches;
  * "Not quite" escalates in place to the watch-for gate, self-care, and the 911
- * line — never a phone call (deviation #3, deliberate). From a check-in chip,
- * resolving records the note and lands on the page; from "Feeling something?"
- * it just closes (the store's resolveInterpreter reads the payload origin).
+ * line — never a phone call (deviation #3, deliberate). Resolving just closes
+ * the sheet (it is only opened from "Feeling something?").
  *
  * Neither `interp.head` nor `interp.body` contains `<b>` anywhere in the
  * current content (checked against packages/content/src/avc-ufe/days/*.ts), so

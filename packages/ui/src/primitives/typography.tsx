@@ -26,8 +26,6 @@ export const typography = {
   hero: 'font-serif text-[24.5px] leading-[33px] text-ink',
   /** An <em> run inside the hero — pass as renderCopy's `em` class. */
   heroEm: 'font-serif-italic text-clay',
-  /** "HOW DOES TODAY FEEL?" style face-picker label. */
-  facelab: 'font-sans-bold text-[11px] tracking-[1.76px] text-mut',
   /** Reading-chapter body copy (day.feel[].body via renderCopy). */
   body: 'font-serif text-[15px] leading-[24px]',
   /** "What's typical today" / "What you can do" / etc. chapter headings. */
@@ -36,8 +34,6 @@ export const typography = {
   factK: 'font-sans-bold text-[10.5px] tracking-[1.26px] text-mut',
   /** The right-column fact value, e.g. an ahead item's v. */
   factV: 'font-serif text-[14px] text-ink',
-  /** Receipt row text (face/note receipts). */
-  receipt: 'font-serif text-[24.5px] leading-[32px]',
 } as const satisfies Record<string, string>;
 
 export type TypographyRole = keyof typeof typography;
@@ -45,7 +41,7 @@ export type TypographyRole = keyof typeof typography;
 // This package has no existing cn()/tailwind-merge utility; a full merge
 // isn't needed here since callers only ever append layout classes (margin,
 // color overrides) after the role's own classes — a plain join is enough.
-const cn = (...classes: Array<string | undefined | false>): string => classes.filter(Boolean).join(' ');
+export const cn = (...classes: Array<string | undefined | false>): string => classes.filter(Boolean).join(' ');
 
 export interface TxtProps extends TextProps {
   /** Named `variant`, not `role` — RN's own TextProps.role is an

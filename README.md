@@ -2,7 +2,8 @@
 
 PostPal is a clinic-prescribed post-procedure recovery companion. A patient
 opens a daily "daybook" for their recovery window (e.g. day 1 through day 20
-after an embolization procedure), checks in on how today feels, and gets
+after an embolization procedure), answers a few questions about the day's
+symptoms each morning, sees them over the days as a chart, and gets
 question-led guidance — what's expected, what they can/can't do yet, today's
 medicines, and what's ahead — sourced from their clinic's own copy, not a
 generic FAQ.
@@ -25,7 +26,7 @@ This is an npm-workspaces monorepo with three packages:
 
 The Next.js app that previously lived at `apps/web` has been retired now
 that Expo's web target replaces it. It's still recoverable from git history
-(and from `main`, which predates this port) if needed for reference.
+if needed for reference.
 
 ## Running it
 

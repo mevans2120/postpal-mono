@@ -39,11 +39,33 @@ describe('HistoryChart', () => {
     expect(screen.getByLabelText('Day 2: show answers')).toBeTruthy();
     expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
     expect(screen.getByLabelText('Today: show answers').props.accessibilityState).toMatchObject({ selected: true });
-    expect(screen.getAllByText('TODAY').length).toBeGreaterThanOrEqual(2); // column label + details header
+    expect(screen.getByText('DAY 3')).toBeTruthy(); // today's column, by its number…
+    expect(screen.getByText('today')).toBeTruthy(); // …marked today under it
+    expect(screen.getByText('TODAY')).toBeTruthy(); // the details header
     expect(screen.getByText('skipped')).toBeTruthy(); // today's nausea
     expect(screen.getByText('Cramping')).toBeTruthy();
     expect(screen.getByText('Tap a symptom to follow it across the days.')).toBeTruthy();
     expect(screen.getByText("change today's answers →")).toBeTruthy();
+  });
+
+  it('on day 1 the axis is Day 1–5, today at the left and the rest still to come (A1, A2)', () => {
+    renderChart(1, { 1: answers[1] });
+    expect(screen.getByText('DAY 1')).toBeTruthy();
+    for (const d of [2, 3, 4, 5]) {
+      expect(screen.getByText(`DAY ${d}`, { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByText(`DAY ${d}`)).toBeNull(); // hidden from VoiceOver
+    }
+    expect(screen.getByLabelText('Today: show answers')).toBeTruthy();
+    // Days still to come are labels, not buttons, and never read as "no check-in".
+    expect(screen.queryByLabelText(/^Day [2-5]:/)).toBeNull();
+    expect(screen.queryByTestId('ring-2')).toBeNull();
+  });
+
+  it('after day 5 the axis is the last five days, all of them past or today', () => {
+    renderChart(9, {});
+    for (const d of [5, 6, 7, 8]) expect(screen.getByLabelText(`Day ${d}: no check-in`)).toBeTruthy();
+    expect(screen.getByLabelText('Today: no check-in')).toBeTruthy();
+    expect(screen.queryByText('DAY 4')).toBeNull();
   });
 
   it('lists the day in its check-in order with the answer for each', () => {

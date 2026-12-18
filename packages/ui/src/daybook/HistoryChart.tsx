@@ -3,7 +3,7 @@ import type { DayContent, ProcedureContent, Symptom } from '@postpal/content';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { colors } from '../../tokens';
-import { aboveRange, chartDays, isCheckedIn, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
+import { aboveRange, axisDays, chartDays, isCheckedIn, MIN_CHART_UNITS, symptomLoad, symptomUnits } from '../derive';
 import { cn } from '../primitives/typography';
 import { SEVERITY } from '../severity';
 import { useDaybook } from '../store';
@@ -152,7 +152,8 @@ export function HistoryChart({ content }: HistoryChartProps) {
 
   const catalogue = content.symptoms ?? {};
   const order = Object.keys(catalogue);
-  const days = chartDays(today);
+  const days = chartDays(today); // past days and today: scale, summary, the day in front
+  const axis = axisDays(today); // the x axis, which may include days still to come (A1)
   const front = tapped.today === today && days.includes(tapped.day) ? tapped.day : today;
   const unit = chartUnit(Math.max(0, ...days.map((d) => {
     const ans = answers[d];
@@ -181,7 +182,23 @@ export function HistoryChart({ content }: HistoryChartProps) {
       <View className="mt-1 flex-row">
         {/* The baseline, at BASELINE px from the top of the columns: keep top-[130px] in step with BASELINE. */}
         <View className="absolute left-2.5 right-2.5 top-[130px] h-px bg-line" />
-        {days.map((d) => {
+        {axis.map((d) => {
+          if (d > today) {
+            // A day still to come (A2): its label only. No ring (that means no check-in),
+            // no button, and VoiceOver skips it.
+            return (
+              <View
+                key={d}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                className="min-w-11 flex-1 items-center pb-1"
+              >
+                {/* Stands in for the Svg (BASELINE + 1 tall) so the labels line up: keep h-[131px] in step with BASELINE. */}
+                <View className="h-[131px]" />
+                <Text className="mt-2.5 font-sans-bold text-[9.5px] tracking-[0.3px] text-mut-soft">{`DAY ${d}`}</Text>
+              </View>
+            );
+          }
           const ans = answers[d];
           const isFront = d === front;
           const empty = !isCheckedIn(ans);
@@ -248,8 +265,9 @@ export function HistoryChart({ content }: HistoryChartProps) {
                   isFront ? 'text-pine' : empty ? 'text-mut-soft' : 'text-mut'
                 )}
               >
-                {d === today ? 'TODAY' : `DAY ${d}`}
+                {`DAY ${d}`}
               </Text>
+              {d === today ? <Text className="font-sans-bold text-[9px] text-pine">today</Text> : null}
             </Pressable>
           );
         })}

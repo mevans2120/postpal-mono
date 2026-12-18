@@ -120,6 +120,12 @@ export const isCheckedIn = (ans: DayAnswers | undefined): ans is DayAnswers =>
 export const chartDays = (today: number, max = 5): number[] =>
   Array.from({ length: Math.min(max, today) }, (_, i) => today - Math.min(max, today) + 1 + i);
 
+/** The chart's x axis (A1): five slots; until day 5 that's Day 1–5, the days after today still to come. */
+export const axisDays = (today: number, slots = 5): number[] => {
+  const first = Math.max(1, today - slots + 1);
+  return Array.from({ length: slots }, (_, i) => first + i);
+};
+
 export interface AboveItem { id: string; level: number; interpreter?: string }
 /**
  * Answered symptoms above the day's usual range, in day order (R2). Only

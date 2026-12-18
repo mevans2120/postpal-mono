@@ -1,6 +1,6 @@
 import {
   deriveDayView, fillTemplate, procedureDateFacts,
-  rangeStatus, symptomLoad, symptomUnits, chartDays, aboveRange,
+  rangeStatus, symptomLoad, symptomUnits, chartDays, axisDays, aboveRange,
   symptomsByDayFrom, isCheckedIn
 } from './derive';
 import type { DayAnswers } from './store';
@@ -126,6 +126,12 @@ describe('check-in helpers', () => {
     expect(chartDays(2)).toEqual([1, 2]);
     expect(chartDays(5)).toEqual([1, 2, 3, 4, 5]);
     expect(chartDays(9)).toEqual([5, 6, 7, 8, 9]);
+  });
+  it('axisDays: five slots from day 1 until day 5, then the last five days (A1)', () => {
+    expect(axisDays(1)).toEqual([1, 2, 3, 4, 5]);
+    expect(axisDays(3)).toEqual([1, 2, 3, 4, 5]);
+    expect(axisDays(5)).toEqual([1, 2, 3, 4, 5]);
+    expect(axisDays(9)).toEqual([5, 6, 7, 8, 9]);
   });
   it('aboveRange lists answered symptoms above the day range, in day order', () => {
     const day = { checkin: { symptoms: [
